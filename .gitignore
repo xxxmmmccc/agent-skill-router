@@ -1,0 +1,24 @@
+# Python bytecode and test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build and packaging artifacts
+dist/
+build/
+*.egg-info/
+
+# Local reports generated during manual testing
+/report*.json
+/report*.md
+/agent-skill-router-report*.json
+/agent-skill-router-report*.md
+/discovery*.json
+/activation-plan*.md
+/online-activation*.md

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/scan.schema.json",
+  "title": "Agent Skill Router Scan Output",
+  "type": "object",
+  "required": ["root", "skills", "instruction_files", "mcp_configs", "project_files"],
+  "properties": {
+    "root": { "type": "string" },
+    "skills": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/capability" }
+    },
+    "instruction_files": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/capability" }
+    },
+    "mcp_configs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/capability" }
+    },
+    "project_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["kind", "path"],
+        "properties": {
+          "kind": { "type": "string" },
+          "path": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "required": ["name", "kind", "path", "location_type", "metadata"],
+      "properties": {
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "path": { "type": "string" },
+        "location_type": { "type": "string" },
+        "metadata": { "type": "object" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+

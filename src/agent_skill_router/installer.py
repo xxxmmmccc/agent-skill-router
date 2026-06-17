@@ -1,0 +1,182 @@
+from __future__ import annotations
+
+import base64
+import json
+import re
+import shutil
+import sys
+import tempfile
+import urllib.parse
+from pathlib import Path
+from typing import Any
+
+from .models import InstallCandidate, InstallResult
+from .providers.github_provider import GITHUB_API, GitHubProvider
+from .risk import assess_risk
+
+
+def install_skill(
+    url: str | None = None,
+    candidate_id: int | None = None,
+    from_discovery: str | Path | None = None,
+    target: str = "user",
+    home: str | Path | None = None,
+    repo_root: str | Path = ".",
+    dry_run: bool = False,
+    yes: bool = False,
+    force: bool = False,
+    provider: GitHubProvider | None = None,
+    interactive: bool | None = None,
+) -> InstallResult:
+    provider = provider or GitHubProvider()
+    candidate_url = _resolve_candidate_url(url, candidate_id, from_discovery)
+    owner, repo = _parse_github_url(candidate_url)
+    repo_meta = _repo_meta(provider, owner, repo)
+    full_name = repo_meta.get("full_name") or f"{owner}/{repo}"
+    branch = repo_meta.get("default_branch") or "main"
+    skill_paths = _find_skill_paths(provider, full_name, branch)
+    if not skill_paths:
+        candidate = InstallCandidate(candidate_id or 1, full_name, candidate_url, [])
+        return InstallResult("no-skill-found", candidate, "", [], "", "unknown", [], "No SKILL.md found.", [])
+    selected = skill_paths[0]
+    skill_name = _skill_name(full_name, selected)
+    install_target = _target_dir(target, skill_name, home, repo_root)
+    candidate = InstallCandidate(candidate_id or 1, full_name, candidate_url, skill_paths)
+
+    with tempfile.TemporaryDirectory(prefix="agent-skill-router-install-") as tmp:
+        temp_dir = Path(tmp) / skill_name
+        files = _download_skill(provider, full_name, branch, selected, temp_dir)
+        risk = assess_risk(temp_dir)
+        summary = [finding.reason for finding in risk.findings]
+        if dry_run:
+            return InstallResult(
+                "dry-run",
+                candidate,
+                selected,
+                files,
+                str(install_target),
+                risk.level,
+                summary,
+                "Dry run only; no files written.",
+                _next_steps(str(install_target)),
+            )
+        if install_target.exists() and not force:
+            return InstallResult("exists", candidate, selected, files, str(install_target), risk.level, summary, "Target exists; not overwriting.", _next_steps(str(install_target)))
+        if not yes:
+            can_prompt = sys.stdin.isatty() if interactive is None else interactive
+            if not can_prompt:
+                return InstallResult("needs-confirmation", candidate, selected, files, str(install_target), risk.level, summary, "User confirmation required. Re-run with --yes after preview.", _next_steps(str(install_target)))
+            answer = input(f"Install {full_name} to {install_target}? Type 'yes' to continue: ")
+            if answer.strip().lower() != "yes":
+                return InstallResult("declined", candidate, selected, files, str(install_target), risk.level, summary, "User declined installation.", _next_steps(str(install_target)))
+        if install_target.exists() and force:
+            shutil.rmtree(install_target)
+        install_target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(temp_dir, install_target)
+        return InstallResult("installed", candidate, selected, files, str(install_target), risk.level, summary, "Installed skill. Restart Codex or rerun activate.", _next_steps(str(install_target)))
+
+
+def _resolve_candidate_url(url: str | None, candidate_id: int | None, from_discovery: str | Path | None) -> str:
+    if candidate_id and from_discovery is None and url is None and Path("discovery.json").exists():
+        from_discovery = Path("discovery.json")
+    if from_discovery:
+        data = json.loads(Path(from_discovery).read_text(encoding="utf-8"))
+        index = (candidate_id or 1) - 1
+        return data["online_candidates"][index]["url"]
+    if not url:
+        raise ValueError("--url or --from-discovery is required")
+    return url
+
+
+def _parse_github_url(url: str) -> tuple[str, str]:
+    match = re.search(r"github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/#?]+)", url)
+    if not match:
+        raise ValueError("Only GitHub repository URLs are supported in this version.")
+    return match.group("owner"), match.group("repo").removesuffix(".git")
+
+
+def _repo_meta(provider: GitHubProvider, owner: str, repo: str) -> dict[str, Any]:
+    payload, _ = provider.client.get_json(f"{GITHUB_API}/repos/{owner}/{repo}")
+    return payload
+
+
+def _find_skill_paths(provider: GitHubProvider, full_name: str, branch: str) -> list[str]:
+    paths: list[str] = []
+    try:
+        provider.client.get_json(f"{GITHUB_API}/repos/{full_name}/contents/SKILL.md?ref={urllib.parse.quote(branch)}")
+        paths.append("SKILL.md")
+    except Exception:
+        pass
+    try:
+        payload, _ = provider.client.get_json(f"{GITHUB_API}/repos/{full_name}/contents/skills?ref={urllib.parse.quote(branch)}")
+        if isinstance(payload, list):
+            for item in payload:
+                if item.get("type") == "dir":
+                    paths.append(f"skills/{item.get('name')}/SKILL.md")
+    except Exception:
+        pass
+    return paths
+
+
+def _download_skill(provider: GitHubProvider, full_name: str, branch: str, selected_skill_path: str, target: Path) -> list[str]:
+    files: list[str] = []
+    target.mkdir(parents=True, exist_ok=True)
+    if selected_skill_path == "SKILL.md":
+        for path in ("SKILL.md", "scripts", "references", "assets"):
+            files.extend(_download_path(provider, full_name, branch, path, target, base=""))
+    else:
+        folder = str(Path(selected_skill_path).parent).replace("\\", "/")
+        files.extend(_download_path(provider, full_name, branch, folder, target, base=folder))
+    return sorted(files)
+
+
+def _download_path(provider: GitHubProvider, full_name: str, branch: str, remote_path: str, target: Path, base: str) -> list[str]:
+    try:
+        payload, _ = provider.client.get_json(f"{GITHUB_API}/repos/{full_name}/contents/{urllib.parse.quote(remote_path)}?ref={urllib.parse.quote(branch)}")
+    except Exception:
+        return []
+    if isinstance(payload, list):
+        files: list[str] = []
+        for item in payload:
+            item_path = item.get("path") or item.get("name")
+            if item.get("type") == "dir":
+                files.extend(_download_path(provider, full_name, branch, item_path, target, base=base))
+            elif item.get("type") == "file":
+                files.extend(_write_file_item(item, target, base))
+        return files
+    if isinstance(payload, dict) and payload.get("type", "file") == "file":
+        return _write_file_item(payload, target, base)
+    return []
+
+
+def _write_file_item(item: dict[str, Any], target: Path, base: str) -> list[str]:
+    remote_path = item.get("path") or item.get("name")
+    rel = Path(remote_path)
+    if base and str(rel).replace("\\", "/").startswith(base + "/"):
+        rel = Path(str(rel).replace("\\", "/")[len(base) + 1 :])
+    content = item.get("content", "")
+    data = base64.b64decode(content) if item.get("encoding") == "base64" else str(content).encode("utf-8")
+    out = target / rel
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    return [str(rel).replace("\\", "/")]
+
+
+def _skill_name(full_name: str, selected_path: str) -> str:
+    if selected_path == "SKILL.md":
+        return full_name.split("/")[-1].lower().replace("_", "-")
+    return Path(selected_path).parent.name.lower().replace("_", "-")
+
+
+def _target_dir(target: str, skill_name: str, home: str | Path | None, repo_root: str | Path) -> Path:
+    if target == "repo":
+        return Path(repo_root).resolve() / ".agents" / "skills" / skill_name
+    user_home = Path(home).expanduser().resolve() if home is not None else Path.home()
+    return user_home / ".agents" / "skills" / skill_name
+
+
+def _next_steps(target: str) -> list[str]:
+    return [
+        f"Run: agent-skill-router risk {target}",
+        "Restart Codex or rerun: agent-skill-router activate --task \"...\"",
+    ]

@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/report.schema.json",
+  "title": "Agent Skill Router Report JSON Output",
+  "type": "object",
+  "required": ["project_type", "scan", "recommendations", "risk_reminders", "next_steps"],
+  "properties": {
+    "project_type": { "$ref": "detect.schema.json" },
+    "scan": { "$ref": "scan.schema.json" },
+    "recommendations": { "$ref": "recommend.schema.json" },
+    "risk_reminders": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "next_steps": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}
+

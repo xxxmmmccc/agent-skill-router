@@ -1,0 +1,35 @@
+{
+  "root": "/workspace/demo",
+  "skills": [
+    {
+      "name": "software-testing-skill",
+      "kind": "skill",
+      "path": "/workspace/demo/.agents/skills/software-testing-skill/SKILL.md",
+      "location_type": "project",
+      "metadata": {
+        "name": "software-testing-skill"
+      }
+    }
+  ],
+  "instruction_files": [
+    {
+      "name": "AGENTS",
+      "kind": "agents",
+      "path": "/workspace/demo/AGENTS.md",
+      "location_type": "project",
+      "metadata": {}
+    }
+  ],
+  "mcp_configs": [],
+  "project_files": [
+    {
+      "kind": "pyproject",
+      "path": "/workspace/demo/pyproject.toml"
+    },
+    {
+      "kind": "tests",
+      "path": "/workspace/demo/tests"
+    }
+  ]
+}
+

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/detect.schema.json",
+  "title": "Agent Skill Router Detect Output",
+  "type": "object",
+  "required": ["primary_type", "scores", "evidence"],
+  "properties": {
+    "primary_type": { "type": "string" },
+    "scores": {
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    },
+    "evidence": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}
+

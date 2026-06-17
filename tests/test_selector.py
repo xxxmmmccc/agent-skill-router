@@ -1,0 +1,93 @@
+import json
+
+from agent_skill_router.activator import create_activation_plan, render_activation_markdown
+from agent_skill_router.cli import main
+from agent_skill_router.detector import detect_project
+from agent_skill_router.scanner import scan_capabilities
+from agent_skill_router.selector import select_capabilities
+
+
+def _write_skill(root, name: str, description: str) -> None:
+    skill = root / ".agents" / "skills" / name / "SKILL.md"
+    skill.parent.mkdir(parents=True, exist_ok=True)
+    skill.write_text(
+        f"---\nname: {name}\ndescription: {description}\n---\n# {name}\n",
+        encoding="utf-8",
+    )
+
+
+def test_select_picks_most_relevant_skill_from_many(tmp_path):
+    _write_skill(tmp_path, "presentation-deck", "Create slides, PowerPoint decks, and presentations.")
+    _write_skill(tmp_path, "software-testing", "Create software testing plans, QA reports, and pytest coverage.")
+    _write_skill(tmp_path, "docker-helper", "Review Dockerfiles and deployment workflows.")
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="create a software testing report")
+
+    assert result.selected_skills[0].name == "software-testing"
+    assert result.selected_skills[0].score > 0.5
+    assert result.selected_skills[0].risk_warning in {"low", "medium", "high", "unknown"}
+
+
+def test_select_testing_task_prioritizes_testing_skill(tmp_path):
+    _write_skill(tmp_path, "documentation", "Write README files and developer documentation.")
+    _write_skill(tmp_path, "testing-agent", "Software testing strategy, unit tests, QA, pytest, and reports.")
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="software testing")
+
+    assert [skill.name for skill in result.selected_skills][:1] == ["testing-agent"]
+
+
+def test_select_slides_task_prioritizes_presentation_skill(tmp_path):
+    _write_skill(tmp_path, "testing-agent", "Software testing strategy and QA reports.")
+    _write_skill(tmp_path, "presentation-deck", "Create slides, presentation decks, PPTX, and executive reports.")
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="create slides for a report")
+
+    assert result.selected_skills[0].name == "presentation-deck"
+
+
+def test_select_returns_fallback_recommendations_when_no_skill(tmp_path):
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="software testing")
+
+    assert result.selected_skills == []
+    assert result.fallback_recommendations
+
+
+def test_activate_generates_markdown_with_skill_path_reason_and_steps(tmp_path):
+    _write_skill(tmp_path, "testing-agent", "Software testing strategy, QA reports, and pytest coverage.")
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    selection = select_capabilities(detection, scan, task="software testing")
+
+    plan = create_activation_plan(selection, task="software testing")
+    markdown = render_activation_markdown(plan)
+
+    assert "testing-agent" in markdown
+    assert selection.selected_skills[0].path in markdown
+    assert "Why this skill was selected" in markdown
+    assert "Read the selected `SKILL.md`" in markdown
+    assert "risk" in markdown.lower()
+
+
+def test_activate_json_is_parseable(tmp_path, capsys):
+    _write_skill(tmp_path, "testing-agent", "Software testing strategy, QA reports, and pytest coverage.")
+
+    exit_code = main(["--root", str(tmp_path), "activate", "--task", "software testing", "--json"])
+
+    assert exit_code == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["mode"] == "selected"
+    assert payload["selected_skills"][0]["name"] == "testing-agent"
+    assert payload["steps"]
+

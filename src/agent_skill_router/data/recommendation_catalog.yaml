@@ -1,0 +1,242 @@
+web-frontend:
+  - name: frontend-testing-skill
+    category: web-frontend
+    best_for: React/Vue/Next.js UI testing
+    why: Helps agents create and run browser-level UI tests.
+    install_target: ".agents/skills/"
+    safety_note: "Inspect scripts before running automated browser tests."
+    confidence: 0.86
+  - name: frontend-ui-engineering-skill
+    category: web-frontend
+    best_for: Component implementation, responsive UI, accessibility checks
+    why: Guides agents through production frontend patterns and verification.
+    install_target: ".agents/skills/"
+    safety_note: "Review generated UI code before merging."
+    confidence: 0.84
+  - name: browser-debugging-agent
+    category: web-frontend
+    best_for: Local browser inspection and visual regression debugging
+    why: Adds a repeatable workflow for DOM, console, screenshot, and interaction checks.
+    install_target: ".agents/skills/"
+    safety_note: "Do not grant access to authenticated browser sessions unless required."
+    confidence: 0.78
+node-backend:
+  - name: node-api-development-skill
+    category: node-backend
+    best_for: Express/Fastify/NestJS API design
+    why: Helps agents structure routes, validation, errors, and API tests.
+    install_target: ".agents/skills/"
+    safety_note: "Review dependency changes and generated middleware."
+    confidence: 0.84
+  - name: backend-security-review-agent
+    category: node-backend
+    best_for: Authentication, authorization, and input validation review
+    why: Adds security-focused checks before backend changes ship.
+    install_target: ".agents/skills/"
+    safety_note: "Never paste secrets into prompts or config examples."
+    confidence: 0.82
+  - name: api-contract-testing-skill
+    category: node-backend
+    best_for: API behavior and contract tests
+    why: Encourages stable JSON output, schema checks, and regression tests.
+    install_target: ".agents/skills/"
+    safety_note: "Run tests locally before applying generated changes."
+    confidence: 0.8
+python-package:
+  - name: python-cli-tooling-skill
+    category: python-package
+    best_for: Python packages, CLIs, pyproject.toml, packaging
+    why: Helps agents create maintainable Python CLI tools with tests.
+    install_target: ".agents/skills/"
+    safety_note: "Review console entry points before install."
+    confidence: 0.88
+  - name: pytest-tdd-skill
+    category: python-package
+    best_for: Test-first Python development
+    why: Guides agents to write failing tests before implementation.
+    install_target: ".agents/skills/"
+    safety_note: "Keep tests local and avoid network-dependent defaults."
+    confidence: 0.84
+  - name: python-refactor-review-agent
+    category: python-package
+    best_for: Refactoring Python modules safely
+    why: Helps agents keep module boundaries small and behavior covered.
+    install_target: ".agents/skills/"
+    safety_note: "Inspect diffs carefully before accepting broad refactors."
+    confidence: 0.76
+python-data:
+  - name: data-analysis-skill
+    category: python-data
+    best_for: pandas, notebooks, CSV analysis, charts
+    why: Helps agents profile datasets and produce reproducible analysis.
+    install_target: ".agents/skills/"
+    safety_note: "Do not upload local datasets; summarize only safe metadata."
+    confidence: 0.86
+  - name: notebook-cleanup-agent
+    category: python-data
+    best_for: Notebook organization and export hygiene
+    why: Helps agents convert exploratory notebooks into readable reports.
+    install_target: ".agents/skills/"
+    safety_note: "Strip outputs containing secrets or private data."
+    confidence: 0.78
+  - name: data-visualization-skill
+    category: python-data
+    best_for: Analytical charts and dashboards
+    why: Guides chart choice, labels, and source-backed visualization.
+    install_target: ".agents/skills/"
+    safety_note: "Verify aggregate data does not reveal sensitive rows."
+    confidence: 0.82
+machine-learning:
+  - name: ml-experiment-tracking-skill
+    category: machine-learning
+    best_for: Training runs, metrics, and reproducibility
+    why: Helps agents document datasets, parameters, and evaluation.
+    install_target: ".agents/skills/"
+    safety_note: "Never commit model credentials or private datasets."
+    confidence: 0.82
+  - name: model-evaluation-agent
+    category: machine-learning
+    best_for: Classification, regression, and LLM evaluation
+    why: Adds structured evaluation before model changes are accepted.
+    install_target: ".agents/skills/"
+    safety_note: "Keep evaluation data local unless explicitly approved."
+    confidence: 0.8
+  - name: ml-safety-review-skill
+    category: machine-learning
+    best_for: Data leakage, bias, and model risk checks
+    why: Helps agents reason about risks before deploying models.
+    install_target: ".agents/skills/"
+    safety_note: "Treat training data and prompts as potentially sensitive."
+    confidence: 0.76
+documentation:
+  - name: technical-writing-skill
+    category: documentation
+    best_for: README, developer docs, tutorials
+    why: Helps agents explain setup, usage, architecture, and tradeoffs clearly.
+    install_target: ".agents/skills/"
+    safety_note: "Avoid publishing private paths, keys, or internal URLs."
+    confidence: 0.87
+  - name: docs-information-architecture-agent
+    category: documentation
+    best_for: Restructuring large documentation sets
+    why: Helps agents organize navigation, labels, and reader journeys.
+    install_target: ".agents/skills/"
+    safety_note: "Review generated docs for accidental disclosure."
+    confidence: 0.78
+  - name: adr-documentation-skill
+    category: documentation
+    best_for: Architecture decisions and changelogs
+    why: Helps agents record why decisions were made, not just what changed.
+    install_target: ".agents/skills/"
+    safety_note: "Keep proprietary context out of public ADRs."
+    confidence: 0.74
+academic-report:
+  - name: academic-report-writing-skill
+    category: academic-report
+    best_for: Theses, course reports, research-style writing
+    why: Helps agents structure abstracts, chapters, citations, and appendices.
+    install_target: ".agents/skills/"
+    safety_note: "Verify citation accuracy before submission."
+    confidence: 0.84
+  - name: citation-review-agent
+    category: academic-report
+    best_for: Reference formatting and citation checks
+    why: Helps agents identify missing, inconsistent, or unverifiable citations.
+    install_target: ".agents/skills/"
+    safety_note: "Do not fabricate sources; require explicit verification."
+    confidence: 0.82
+  - name: research-summary-skill
+    category: academic-report
+    best_for: Literature notes and paper summaries
+    why: Helps agents summarize source material with clear provenance.
+    install_target: ".agents/skills/"
+    safety_note: "Respect copyright limits for quoted material."
+    confidence: 0.78
+slides-presentation:
+  - name: presentation-deck-skill
+    category: slides-presentation
+    best_for: PPTX and Google Slides-ready decks
+    why: Helps agents create coherent slide structure and speaker flow.
+    install_target: ".agents/skills/"
+    safety_note: "Verify exported slides visually before sharing."
+    confidence: 0.86
+  - name: slide-visual-design-agent
+    category: slides-presentation
+    best_for: Visual hierarchy, themes, and slide polish
+    why: Helps agents make decks readable and consistent.
+    install_target: ".agents/skills/"
+    safety_note: "Use licensed or generated assets only."
+    confidence: 0.8
+  - name: executive-summary-slides-skill
+    category: slides-presentation
+    best_for: Leadership summaries and decision decks
+    why: Helps agents turn analysis into concise recommendations.
+    install_target: ".agents/skills/"
+    safety_note: "Check that metrics are sourced and current."
+    confidence: 0.77
+software-testing:
+  - name: software-testing-skill
+    category: software-testing
+    best_for: Test strategy, pytest, unit and integration coverage
+    why: Helps agents design and run tests before claiming work is complete.
+    install_target: ".agents/skills/"
+    safety_note: "Inspect generated test commands before running them."
+    confidence: 0.9
+  - name: qa-release-checklist-agent
+    category: software-testing
+    best_for: Release validation and risk-based QA
+    why: Helps agents identify high-risk paths and missing verification.
+    install_target: ".agents/skills/"
+    safety_note: "Do not treat checklist completion as proof without tests."
+    confidence: 0.82
+  - name: browser-regression-testing-skill
+    category: software-testing
+    best_for: End-to-end browser tests and screenshots
+    why: Helps agents verify user-facing behavior in real browsers.
+    install_target: ".agents/skills/"
+    safety_note: "Avoid using real accounts unless explicitly approved."
+    confidence: 0.8
+devops:
+  - name: ci-cd-automation-skill
+    category: devops
+    best_for: GitHub Actions, build pipelines, deployment checks
+    why: Helps agents make CI changes with explicit verification.
+    install_target: ".agents/skills/"
+    safety_note: "Review workflow permissions before enabling automation."
+    confidence: 0.84
+  - name: docker-hardening-skill
+    category: devops
+    best_for: Dockerfiles, compose files, container security
+    why: Helps agents improve build reproducibility and runtime safety.
+    install_target: ".agents/skills/"
+    safety_note: "Do not embed secrets in Docker layers."
+    confidence: 0.82
+  - name: deployment-risk-review-agent
+    category: devops
+    best_for: Pre-launch checks and rollback planning
+    why: Helps agents identify operational risks before deploys.
+    install_target: ".agents/skills/"
+    safety_note: "Require human approval for production deploy commands."
+    confidence: 0.78
+general-agent:
+  - name: agent-instructions-auditor
+    category: general-agent
+    best_for: AGENTS.md, CLAUDE.md, GEMINI.md, Cursor rules
+    why: Helps agents consolidate overlapping instruction files safely.
+    install_target: ".agents/skills/"
+    safety_note: "Read instruction files but avoid secrets or private tokens."
+    confidence: 0.86
+  - name: mcp-config-review-agent
+    category: general-agent
+    best_for: MCP config discovery and safety review
+    why: Helps agents understand what local tools are configured.
+    install_target: ".agents/skills/"
+    safety_note: "Do not execute MCP tools just because config exists."
+    confidence: 0.82
+  - name: beginner-agent-setup-skill
+    category: general-agent
+    best_for: New developers configuring AI coding agent capabilities
+    why: Recommends a minimal, safe starter set of skills and instructions.
+    install_target: ".agents/skills/"
+    safety_note: "Install manually after reading the skill source."
+    confidence: 0.8

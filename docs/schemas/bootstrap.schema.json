@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/bootstrap.schema.json",
+  "title": "Agent Skill Router Bootstrap Output",
+  "type": "object",
+  "required": ["status", "source", "target", "dry_run", "force", "message"],
+  "properties": {
+    "status": { "type": "string" },
+    "source": { "type": "string" },
+    "target": { "type": "string" },
+    "dry_run": { "type": "boolean" },
+    "force": { "type": "boolean" },
+    "message": { "type": "string" }
+  },
+  "additionalProperties": false
+}
+

@@ -1,0 +1,9 @@
+{
+  "status": "installed",
+  "source": "/workspace/agent-skill-router/skills/agent-skill-router",
+  "target": "/home/user/.agents/skills/agent-skill-router",
+  "dry_run": false,
+  "force": false,
+  "message": "Installed agent-skill-router user skill."
+}
+

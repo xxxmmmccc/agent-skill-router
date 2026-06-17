@@ -1,0 +1,22 @@
+{
+  "root": "/workspace/demo",
+  "project_type": "python-package",
+  "task": "create a software testing report",
+  "local_capability_count": 7,
+  "instruction_file_count": 2,
+  "mcp_config_count": 1,
+  "selected_skills": [
+    {
+      "name": "software-testing",
+      "kind": "skill",
+      "path": "/workspace/demo/.agents/skills/software-testing/SKILL.md",
+      "description": "Create software testing plans, QA reports, and pytest coverage.",
+      "score": 0.91,
+      "why": "Matched task and project context.",
+      "matched_terms": ["pytest", "report", "testing"],
+      "risk_warning": "low",
+      "risk_recommendation": "No high-risk patterns were found, but static scanning cannot prove safety."
+    }
+  ],
+  "fallback_recommendations": []
+}

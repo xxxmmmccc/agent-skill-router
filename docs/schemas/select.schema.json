@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/select.schema.json",
+  "title": "Agent Skill Router Select Output",
+  "type": "object",
+  "required": [
+    "root",
+    "project_type",
+    "task",
+    "local_capability_count",
+    "selected_skills",
+    "fallback_recommendations",
+    "instruction_file_count",
+    "mcp_config_count"
+  ],
+  "properties": {
+    "root": { "type": "string" },
+    "project_type": { "type": "string" },
+    "task": { "type": "string" },
+    "local_capability_count": { "type": "integer", "minimum": 0 },
+    "instruction_file_count": { "type": "integer", "minimum": 0 },
+    "mcp_config_count": { "type": "integer", "minimum": 0 },
+    "selected_skills": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/selected_skill" }
+    },
+    "fallback_recommendations": { "$ref": "recommend.schema.json" }
+  },
+  "$defs": {
+    "selected_skill": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "path",
+        "description",
+        "score",
+        "why",
+        "matched_terms",
+        "risk_warning",
+        "risk_recommendation"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "kind": { "type": "string" },
+        "path": { "type": "string" },
+        "description": { "type": "string" },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "why": { "type": "string" },
+        "matched_terms": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "risk_warning": { "type": "string", "enum": ["low", "medium", "high", "unknown"] },
+        "risk_recommendation": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

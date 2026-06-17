@@ -1,0 +1,16 @@
+[
+  {
+    "name": "software-testing-skill",
+    "category": "software-testing",
+    "best_for": "Test strategy, pytest, unit and integration coverage",
+    "why": "Helps agents design and run tests before claiming work is complete.",
+    "install_target": ".agents/skills/",
+    "safety_note": "Already installed; no install needed. Inspect generated test commands before running them.",
+    "confidence": 0.95,
+    "already_installed": true,
+    "matched_reason": "Matched requested task to software-testing.",
+    "missing_capability": "No missing capability; related skill is already installed.",
+    "beginner_friendly": true
+  }
+]
+

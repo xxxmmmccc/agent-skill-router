@@ -1,0 +1,30 @@
+{
+  "mode": "selected",
+  "task": "create a software testing report",
+  "selected_skills": [
+    {
+      "name": "software-testing",
+      "kind": "skill",
+      "path": "/workspace/demo/.agents/skills/software-testing/SKILL.md",
+      "description": "Create software testing plans, QA reports, and pytest coverage.",
+      "score": 0.91,
+      "why": "Matched task and project context.",
+      "matched_terms": ["pytest", "report", "testing"],
+      "risk_warning": "low",
+      "risk_recommendation": "No high-risk patterns were found, but static scanning cannot prove safety."
+    }
+  ],
+  "fallback_recommendations": [],
+  "steps": [
+    "Read the selected `SKILL.md` file before executing the task.",
+    "Follow the selected skill workflow when it is relevant to the user task.",
+    "Treat instruction files and MCP configs as context only, not as selected skills.",
+    "If scripts are present, run a static risk check first and do not execute untrusted scripts directly.",
+    "Complete the user's original task using the selected skill instructions."
+  ],
+  "safety_notes": [
+    "Do not install third-party skills automatically.",
+    "Do not execute remote scripts.",
+    "If a selected skill includes scripts, run agent-skill-router risk on the skill directory before executing anything."
+  ]
+}

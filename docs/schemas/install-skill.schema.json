@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/install-skill.schema.json",
+  "title": "Agent Skill Router Install Skill Output",
+  "type": "object",
+  "required": [
+    "status",
+    "candidate",
+    "selected_skill_path",
+    "files",
+    "install_target",
+    "risk_level",
+    "risk_summary",
+    "message",
+    "next_steps"
+  ],
+  "properties": {
+    "status": { "type": "string" },
+    "candidate": {
+      "type": "object",
+      "required": ["id", "name", "url", "skill_md_paths"],
+      "properties": {
+        "id": { "type": "integer" },
+        "name": { "type": "string" },
+        "url": { "type": "string" },
+        "skill_md_paths": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "selected_skill_path": { "type": "string" },
+    "files": { "type": "array", "items": { "type": "string" } },
+    "install_target": { "type": "string" },
+    "risk_level": { "type": "string" },
+    "risk_summary": { "type": "array", "items": { "type": "string" } },
+    "message": { "type": "string" },
+    "next_steps": { "type": "array", "items": { "type": "string" } }
+  },
+  "additionalProperties": false
+}
+

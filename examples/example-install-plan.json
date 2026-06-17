@@ -1,0 +1,20 @@
+{
+  "status": "dry-run",
+  "candidate": {
+    "id": 1,
+    "name": "acme/pytest-skill",
+    "url": "https://github.com/acme/pytest-skill",
+    "skill_md_paths": ["SKILL.md"]
+  },
+  "selected_skill_path": "SKILL.md",
+  "files": ["SKILL.md", "scripts/helper.py"],
+  "install_target": "/home/user/.agents/skills/pytest-skill",
+  "risk_level": "low",
+  "risk_summary": ["helper.py: contains Python script"],
+  "message": "Dry run only; no files written.",
+  "next_steps": [
+    "Run: agent-skill-router risk /home/user/.agents/skills/pytest-skill",
+    "Restart Codex or rerun: agent-skill-router activate --task \"...\""
+  ]
+}
+

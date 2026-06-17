@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/activate.schema.json",
+  "title": "Agent Skill Router Activate Output",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["mode", "task", "selected_skills", "fallback_recommendations", "steps", "safety_notes"],
+      "properties": {
+    "mode": { "type": "string", "enum": ["selected", "fallback"] },
+    "task": { "type": "string" },
+    "selected_skills": {
+      "type": "array",
+      "items": { "$ref": "select.schema.json#/$defs/selected_skill" }
+    },
+    "fallback_recommendations": { "$ref": "recommend.schema.json" },
+    "steps": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "safety_notes": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+      },
+      "additionalProperties": false
+    },
+    {
+      "$ref": "discover.schema.json"
+    }
+  ]
+}

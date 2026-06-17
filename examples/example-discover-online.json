@@ -1,0 +1,72 @@
+{
+  "project_profile": {
+    "project_type": "python-package",
+    "languages": ["python"],
+    "frameworks": [],
+    "package_managers": ["pip"],
+    "test_tools": ["pytest"],
+    "build_tools": [],
+    "doc_tools": [],
+    "ml_tools": [],
+    "frontend_tools": [],
+    "backend_tools": [],
+    "ci_tools": ["github-actions"],
+    "important_files": ["pyproject.toml"],
+    "directory_signals": ["tests"],
+    "dependency_keywords": ["pytest"],
+    "task_keywords": ["package", "pytest", "python", "testing"]
+  },
+  "local_selected_skills": [],
+  "online_candidates": [
+    {
+      "name": "acme/pytest-skill",
+      "source": "acme/pytest-skill",
+      "source_type": "github_repo",
+      "url": "https://github.com/acme/pytest-skill",
+      "description": "pytest Codex skill",
+      "stars": 5,
+      "updated_at": "2026-05-01T00:00:00Z",
+      "license": "MIT",
+      "topics": ["pytest", "codex-skills"],
+      "default_branch": "main",
+      "matched_query": "python pytest testing agent skill SKILL.md",
+      "has_skill_md": "yes",
+      "skill_md_paths": ["SKILL.md"],
+      "readme_mentions_skill": true,
+      "project_type_match": false,
+      "task_match": true,
+      "framework_match": false,
+      "language_match": true,
+      "tool_match": true,
+      "matched_project_signals": [
+        "matched language: python",
+        "matched tool: pytest",
+        "matched task keyword: testing",
+        "repository contains SKILL.md"
+      ],
+      "matched_reason": "matched language: python; matched tool: pytest; matched task keyword: testing; repository contains SKILL.md",
+      "quality_score": 0.345,
+      "project_relevance_score": 0.95,
+      "skill_validity_score": 0.9,
+      "freshness_score": 1.0,
+      "trust_score": 0.55,
+      "safety_score": 0.75,
+      "final_score": 0.845,
+      "install_target": ".agents/skills/",
+      "install_preview": "Open the repository, inspect SKILL.md and scripts, then copy the selected skill folder manually.",
+      "safety_note": "Inspect SKILL.md and scripts before installing. Do not run remote install scripts automatically."
+    }
+  ],
+  "fallback_recommendations": [],
+  "network_status": {
+    "online_enabled": true,
+    "provider": "github",
+    "rate_limit_remaining": 42,
+    "used_cache": false,
+    "error": null
+  },
+  "used_cache": false,
+  "errors": [],
+  "task": "create a software testing report"
+}
+

@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.com/agent-skill-router/schemas/discover.schema.json",
+  "title": "Agent Skill Router Discover Output",
+  "type": "object",
+  "required": [
+    "project_profile",
+    "local_selected_skills",
+    "online_candidates",
+    "fallback_recommendations",
+    "network_status",
+    "used_cache",
+    "errors",
+    "task"
+  ],
+  "properties": {
+    "project_profile": { "$ref": "#/$defs/project_profile" },
+    "local_selected_skills": {
+      "type": "array",
+      "items": { "$ref": "select.schema.json#/$defs/selected_skill" }
+    },
+    "online_candidates": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/online_candidate" }
+    },
+    "fallback_recommendations": { "$ref": "recommend.schema.json" },
+    "network_status": { "$ref": "#/$defs/network_status" },
+    "used_cache": { "type": "boolean" },
+    "errors": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "task": { "type": "string" }
+  },
+  "$defs": {
+    "project_profile": {
+      "type": "object",
+      "required": [
+        "project_type",
+        "languages",
+        "frameworks",
+        "package_managers",
+        "test_tools",
+        "build_tools",
+        "doc_tools",
+        "ml_tools",
+        "frontend_tools",
+        "backend_tools",
+        "ci_tools",
+        "important_files",
+        "directory_signals",
+        "dependency_keywords",
+        "task_keywords"
+      ],
+      "properties": {
+        "project_type": { "type": "string" },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "frameworks": { "type": "array", "items": { "type": "string" } },
+        "package_managers": { "type": "array", "items": { "type": "string" } },
+        "test_tools": { "type": "array", "items": { "type": "string" } },
+        "build_tools": { "type": "array", "items": { "type": "string" } },
+        "doc_tools": { "type": "array", "items": { "type": "string" } },
+        "ml_tools": { "type": "array", "items": { "type": "string" } },
+        "frontend_tools": { "type": "array", "items": { "type": "string" } },
+        "backend_tools": { "type": "array", "items": { "type": "string" } },
+        "ci_tools": { "type": "array", "items": { "type": "string" } },
+        "important_files": { "type": "array", "items": { "type": "string" } },
+        "directory_signals": { "type": "array", "items": { "type": "string" } },
+        "dependency_keywords": { "type": "array", "items": { "type": "string" } },
+        "task_keywords": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "network_status": {
+      "type": "object",
+      "required": ["online_enabled", "provider", "rate_limit_remaining", "used_cache", "error"],
+      "properties": {
+        "online_enabled": { "type": "boolean" },
+        "provider": { "type": "string" },
+        "rate_limit_remaining": { "type": ["integer", "null"] },
+        "used_cache": { "type": "boolean" },
+        "error": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "online_candidate": {
+      "type": "object",
+      "required": [
+        "name",
+        "source",
+        "source_type",
+        "url",
+        "description",
+        "stars",
+        "updated_at",
+        "license",
+        "topics",
+        "default_branch",
+        "matched_query",
+        "has_skill_md",
+        "skill_md_paths",
+        "readme_mentions_skill",
+        "project_type_match",
+        "task_match",
+        "framework_match",
+        "language_match",
+        "tool_match",
+        "matched_project_signals",
+        "matched_reason",
+        "quality_score",
+        "project_relevance_score",
+        "skill_validity_score",
+        "freshness_score",
+        "trust_score",
+        "safety_score",
+        "final_score",
+        "install_target",
+        "install_preview",
+        "safety_note"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "source": { "type": "string" },
+        "source_type": { "type": "string" },
+        "url": { "type": "string" },
+        "description": { "type": "string" },
+        "stars": { "type": "integer" },
+        "updated_at": { "type": "string" },
+        "license": { "type": ["string", "null"] },
+        "topics": { "type": "array", "items": { "type": "string" } },
+        "default_branch": { "type": "string" },
+        "matched_query": { "type": "string" },
+        "has_skill_md": { "type": "string", "enum": ["yes", "no", "unknown"] },
+        "skill_md_paths": { "type": "array", "items": { "type": "string" } },
+        "readme_mentions_skill": { "type": "boolean" },
+        "project_type_match": { "type": "boolean" },
+        "task_match": { "type": "boolean" },
+        "framework_match": { "type": "boolean" },
+        "language_match": { "type": "boolean" },
+        "tool_match": { "type": "boolean" },
+        "matched_project_signals": { "type": "array", "items": { "type": "string" } },
+        "matched_reason": { "type": "string" },
+        "quality_score": { "type": "number" },
+        "project_relevance_score": { "type": "number" },
+        "skill_validity_score": { "type": "number" },
+        "freshness_score": { "type": "number" },
+        "trust_score": { "type": "number" },
+        "safety_score": { "type": "number" },
+        "final_score": { "type": "number" },
+        "install_target": { "type": "string" },
+        "install_preview": { "type": "string" },
+        "safety_note": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
+

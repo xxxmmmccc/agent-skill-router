@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/agent-skill-router/schemas/scan.schema.json",
+  "$id": "https://raw.githubusercontent.com/xxxmmmccc/agent-skill-router/main/docs/schemas/scan.schema.json",
   "title": "Agent Skill Router Scan Output",
   "type": "object",
   "required": ["root", "skills", "instruction_files", "mcp_configs", "project_files"],
@@ -47,4 +47,3 @@
   },
   "additionalProperties": false
 }
-

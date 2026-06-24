@@ -10,5 +10,4 @@ Recommendations should be ranked by:
 
 If a related skill already exists locally, say that it exists and does not need to be installed again.
 
-The first version uses only `recommendation_catalog.yaml`. Online search must remain disabled unless a future explicit `--online` option is added.
-
+Offline recommendations use `recommendation_catalog.yaml`. Online GitHub discovery is allowed only when the user explicitly supplies `--online`; project relevance must outrank popularity, and candidates must be structurally verified before installation is suggested.

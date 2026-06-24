@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/agent-skill-router/schemas/detect.schema.json",
+  "$id": "https://raw.githubusercontent.com/xxxmmmccc/agent-skill-router/main/docs/schemas/detect.schema.json",
   "title": "Agent Skill Router Detect Output",
   "type": "object",
   "required": ["primary_type", "scores", "evidence"],
@@ -17,4 +17,3 @@
   },
   "additionalProperties": false
 }
-

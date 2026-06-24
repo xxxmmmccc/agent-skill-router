@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/agent-skill-router/schemas/doctor.schema.json",
+  "$id": "https://raw.githubusercontent.com/xxxmmmccc/agent-skill-router/main/docs/schemas/doctor.schema.json",
   "title": "Agent Skill Router Doctor Output",
   "type": "object",
   "required": [
@@ -14,7 +14,11 @@
     "git_available",
     "github_token_detected",
     "online_cache_location",
-    "recommended_next_step"
+    "recommended_next_step",
+    "user_skill_update_available",
+    "core_status",
+    "cli_status",
+    "git_status"
   ],
   "properties": {
     "codex_home": { "type": "string" },
@@ -27,8 +31,64 @@
     "git_available": { "type": "boolean" },
     "github_token_detected": { "type": "boolean" },
     "online_cache_location": { "type": "string" },
-    "recommended_next_step": { "type": "string" }
+    "recommended_next_step": { "type": "string" },
+    "user_skill_update_available": { "type": ["boolean", "null"] },
+    "codex_can_discover_skill": { "type": "boolean" },
+    "fallback_command": { "type": "string" },
+    "scripts_dir": { "type": "string" },
+    "scripts_dir_in_path": { "type": "boolean" },
+    "path_fix_command": { "type": "string" },
+    "git_blocking": { "type": "boolean" },
+    "git_impact": { "type": "array", "items": { "type": "string" } },
+    "recommended_next_steps": { "type": "array", "items": { "type": "string" } },
+    "core_status": {
+      "type": "object",
+      "required": [
+        "python_module_available",
+        "installed_as_user_skill",
+        "installed_as_repo_skill",
+        "codex_can_discover_skill",
+        "codex_agents_md_exists",
+        "user_skill_update_available"
+      ],
+      "properties": {
+        "python_module_available": { "type": "boolean" },
+        "installed_as_user_skill": { "type": "boolean" },
+        "installed_as_repo_skill": { "type": "boolean" },
+        "codex_can_discover_skill": { "type": "boolean" },
+        "codex_agents_md_exists": { "type": "boolean" },
+        "user_skill_update_available": { "type": ["boolean", "null"] }
+      },
+      "additionalProperties": false
+    },
+    "cli_status": {
+      "type": "object",
+      "required": [
+        "command_available",
+        "fallback_command",
+        "scripts_dir",
+        "scripts_dir_in_path",
+        "path_fix_command"
+      ],
+      "properties": {
+        "command_available": { "type": "boolean" },
+        "fallback_command": { "type": "string" },
+        "scripts_dir": { "type": "string" },
+        "scripts_dir_in_path": { "type": "boolean" },
+        "path_fix_command": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "git_status": {
+      "type": "object",
+      "required": ["git_available", "blocking", "impact"],
+      "properties": {
+        "git_available": { "type": "boolean" },
+        "blocking": { "type": "boolean" },
+        "impact": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    }
   },
   "additionalProperties": false
 }
-

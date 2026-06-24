@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import math
+import re
 import urllib.parse
 from datetime import datetime, timezone
 from typing import Any
@@ -45,12 +46,12 @@ class GitHubProvider:
         self.client = client or HttpClient()
 
     def search(self, profile: ProjectProfile, limit: int = 5) -> OnlineDiscoveryResult:
-        candidates: list[OnlineSkillCandidate] = []
+        repositories: dict[str, tuple[dict[str, Any], str]] = {}
         errors: list[str] = []
         rate_limit: int | None = None
         for query in build_github_queries(profile):
             encoded = urllib.parse.quote_plus(f"{query} in:name,description,readme")
-            url = f"{GITHUB_API}/search/repositories?q={encoded}&sort=stars&order=desc&per_page=5"
+            url = f"{GITHUB_API}/search/repositories?q={encoded}&per_page=10"
             try:
                 payload, headers = self.client.get_json(url)
                 if headers.get("x-ratelimit-remaining") is not None:
@@ -59,15 +60,22 @@ class GitHubProvider:
                 errors.append(str(exc))
                 continue
             for repo in payload.get("items", []):
-                candidate = self._candidate_from_repo(profile, repo, query)
-                candidates.append(candidate)
+                key = str(repo.get("html_url") or repo.get("full_name") or "")
+                if key and key not in repositories:
+                    repositories[key] = (repo, query)
 
-        deduped = {}
-        for candidate in candidates:
-            existing = deduped.get(candidate.url)
-            if existing is None or candidate.final_score > existing.final_score:
-                deduped[candidate.url] = candidate
-        sorted_candidates = sorted(deduped.values(), key=lambda item: item.final_score, reverse=True)[:limit]
+        preliminary = [
+            self.build_candidate(profile, repo, query, "unknown", [], False)
+            for repo, query in repositories.values()
+        ]
+        preliminary.sort(key=lambda item: item.final_score, reverse=True)
+        shortlist_names = {item.name for item in preliminary[: max(limit * 3, 10)]}
+        candidates = [
+            self._candidate_from_repo(profile, repo, query)
+            for repo, query in repositories.values()
+            if str(repo.get("full_name") or repo.get("name") or "") in shortlist_names
+        ]
+        sorted_candidates = sorted(candidates, key=lambda item: item.final_score, reverse=True)[:limit]
         error = "; ".join(errors) if errors and not sorted_candidates else None
         return OnlineDiscoveryResult(
             project_profile=profile,
@@ -83,15 +91,37 @@ class GitHubProvider:
     def _candidate_from_repo(self, profile: ProjectProfile, repo: dict[str, Any], query: str) -> OnlineSkillCandidate:
         owner_repo = str(repo.get("full_name", ""))
         branch = str(repo.get("default_branch") or "main")
-        has_skill_md, skill_paths = self._check_skill_paths(owner_repo, branch)
+        skill_paths = self.find_skill_paths(owner_repo, branch)
+        has_skill_md = "yes" if skill_paths else "unknown"
         readme_mentions = self._readme_mentions_skill(owner_repo)
         return self.build_candidate(profile, repo, query, has_skill_md, skill_paths, readme_mentions)
 
-    def _check_skill_paths(self, full_name: str, branch: str) -> tuple[str, list[str]]:
+    def find_skill_paths(self, full_name: str, branch: str) -> list[str]:
+        try:
+            tree_payload, _ = self.client.get_json(
+                f"{GITHUB_API}/repos/{full_name}/git/trees/{urllib.parse.quote(branch, safe='')}?recursive=1"
+            )
+            if isinstance(tree_payload, dict) and isinstance(tree_payload.get("tree"), list):
+                paths = [
+                    str(item.get("path"))
+                    for item in tree_payload["tree"]
+                    if item.get("type") == "blob"
+                    and (
+                        item.get("path") == "SKILL.md"
+                        or re.fullmatch(r"skills/[^/]+/SKILL\.md", str(item.get("path") or ""))
+                    )
+                ]
+                return sorted(paths)
+        except Exception:
+            pass
+
         paths: list[str] = []
         try:
-            self.client.get_json(f"{GITHUB_API}/repos/{full_name}/contents/SKILL.md?ref={urllib.parse.quote(branch)}")
-            paths.append("SKILL.md")
+            payload, _ = self.client.get_json(
+                f"{GITHUB_API}/repos/{full_name}/contents/SKILL.md?ref={urllib.parse.quote(branch)}"
+            )
+            if isinstance(payload, dict) and payload.get("type", "file") == "file":
+                paths.append("SKILL.md")
         except Exception:
             pass
         try:
@@ -99,12 +129,18 @@ class GitHubProvider:
             if isinstance(payload, list):
                 for item in payload:
                     if item.get("type") == "dir":
-                        paths.append(f"skills/{item.get('name')}/SKILL.md")
+                        skill_path = f"skills/{item.get('name')}/SKILL.md"
+                        try:
+                            skill_payload, _ = self.client.get_json(
+                                f"{GITHUB_API}/repos/{full_name}/contents/{skill_path}?ref={urllib.parse.quote(branch)}"
+                            )
+                            if isinstance(skill_payload, dict) and skill_payload.get("type", "file") == "file":
+                                paths.append(skill_path)
+                        except Exception:
+                            continue
         except Exception:
             pass
-        if paths:
-            return "yes", paths
-        return "unknown", []
+        return paths
 
     def _readme_mentions_skill(self, full_name: str) -> bool:
         try:
@@ -117,6 +153,9 @@ class GitHubProvider:
             return any(term in text for term in SKILL_README_TERMS)
         except Exception:
             return False
+
+    def readme_mentions_skill(self, full_name: str) -> bool:
+        return self._readme_mentions_skill(full_name)
 
     def build_candidate(
         self,
@@ -131,12 +170,14 @@ class GitHubProvider:
         description = str(repo.get("description") or "")
         topics = [str(topic).lower() for topic in repo.get("topics", [])]
         searchable = " ".join([name, description, " ".join(topics)]).lower()
+        searchable_tokens = set(re.findall(r"[a-z0-9]+", searchable))
         signals: list[str] = []
 
         def match_any(values: list[str], label: str) -> bool:
             matched = False
             for value in values:
-                if value and value.lower() in searchable:
+                value_tokens = set(re.findall(r"[a-z0-9]+", value.lower()))
+                if value_tokens and value_tokens <= searchable_tokens:
                     signals.append(f"matched {label}: {value}")
                     matched = True
             return matched
@@ -145,7 +186,12 @@ class GitHubProvider:
         framework_match = match_any(profile.frameworks, "framework")
         tool_match = match_any(profile.test_tools + profile.build_tools + profile.ml_tools + profile.frontend_tools + profile.backend_tools, "tool")
         task_match = match_any(profile.task_keywords, "task keyword")
-        project_type_match = bool(profile.project_type and profile.project_type in searchable)
+        project_type_tokens = set(re.findall(r"[a-z0-9]+", profile.project_type.lower()))
+        project_type_match = bool(
+            profile.project_type != "unknown"
+            and project_type_tokens
+            and project_type_tokens <= searchable_tokens
+        )
         if project_type_match:
             signals.append(f"matched project type: {profile.project_type}")
         if has_skill_md == "yes":
@@ -153,10 +199,13 @@ class GitHubProvider:
         elif readme_mentions_skill:
             signals.append("README mentions skill-like structure")
 
-        buckets = [language_match, framework_match, tool_match, task_match, project_type_match]
-        project_relevance = min(1.0, sum(1 for item in buckets if item) / 4.0)
-        if task_match and tool_match:
-            project_relevance = min(1.0, project_relevance + 0.2)
+        project_relevance = (
+            language_match * 0.10
+            + framework_match * 0.20
+            + tool_match * 0.20
+            + task_match * 0.30
+            + project_type_match * 0.20
+        )
         skill_validity = 0.9 if has_skill_md == "yes" else 0.65 if readme_mentions_skill else 0.35
         stars = int(repo.get("stargazers_count") or 0)
         license_value = repo.get("license") or {}

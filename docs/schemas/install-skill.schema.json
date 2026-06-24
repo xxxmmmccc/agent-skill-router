@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/agent-skill-router/schemas/install-skill.schema.json",
+  "$id": "https://raw.githubusercontent.com/xxxmmmccc/agent-skill-router/main/docs/schemas/install-skill.schema.json",
   "title": "Agent Skill Router Install Skill Output",
   "type": "object",
   "required": [
@@ -37,4 +37,3 @@
   },
   "additionalProperties": false
 }
-

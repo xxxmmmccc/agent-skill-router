@@ -1,21 +1,20 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-skill-router"
-version = "0.1.0"
-description = "A meta-skill that helps AI agents discover existing local capabilities and recommend missing skills."
+version = "0.5.0"
+description = "A local-first meta-skill that discovers, selects, activates, and safely recommends AI agent skills."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "agent-skill-router contributors" }]
 keywords = ["ai-agent", "codex", "skills", "mcp", "cli", "automation"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
   "Intended Audience :: Developers",
-  "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
@@ -30,7 +29,7 @@ Homepage = "https://github.com/xxxmmmccc/agent-skill-router"
 Issues = "https://github.com/xxxmmmccc/agent-skill-router/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "jsonschema>=4.23", "build>=1.2"]
 
 [project.scripts]
 agent-skill-router = "agent_skill_router.cli:main"
@@ -40,3 +39,6 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 agent_skill_router = ["data/*.yaml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/agent-skill-router/schemas/recommend.schema.json",
+  "$id": "https://raw.githubusercontent.com/xxxmmmccc/agent-skill-router/main/docs/schemas/recommend.schema.json",
   "title": "Agent Skill Router Recommend Output",
   "oneOf": [
     {

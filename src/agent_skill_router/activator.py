@@ -102,36 +102,58 @@ def render_online_activation_markdown(result: OnlineDiscoveryResult, task: str |
             lines.append("")
     else:
         lines.append("No online candidates were found. Use fallback recommendations and inspect any source manually.")
+        if result.fallback_recommendations:
+            lines.append("")
+            lines.append("## Offline fallback recommendations")
+            lines.append("")
+            for rec in result.fallback_recommendations:
+                lines.append(f"- `{rec.name}` ({rec.category}): {rec.why}")
         lines.append("")
+    if result.online_candidates:
+        candidate = result.online_candidates[0]
+        lines.extend(
+            [
+                "## Recommended next actions",
+                "",
+                "1. Install candidate 1:",
+                f"   `agent-skill-router install-skill --url {candidate.url} --target user`",
+                "",
+                "2. Preview candidate 1:",
+                f"   `agent-skill-router install-skill --url {candidate.url} --dry-run`",
+                "",
+                "3. Decline installation:",
+                "   Continue with Codex's normal capabilities for the original task.",
+                "",
+                "If you do not want to install any skill, continue the original task directly with Codex's built-in capabilities.",
+                "",
+                "## Safe installation workflow",
+                "",
+                "1. Open the repository.",
+                "2. Inspect `SKILL.md`.",
+                "3. Check whether scripts exist.",
+                "4. Do not run install scripts automatically.",
+                "5. Preview the selected skill with `agent-skill-router install-skill --url <github-url> --dry-run`.",
+                "6. Review the static risk result and downloaded file list.",
+                "7. Install only after explicit confirmation.",
+                "8. Restart Codex.",
+                "9. Run:",
+                f"   `agent-skill-router activate --task \"{task or ''}\"`",
+                "10. Let Codex read and follow the installed skill's `SKILL.md`.",
+                "",
+            ]
+        )
+    else:
+        lines.extend(
+            [
+                "## Recommended next action",
+                "",
+                "If you do not install a skill, continue the original task directly with Codex's built-in capabilities.",
+                "Online discovery did not find an installable candidate, so no install command was generated.",
+                "",
+            ]
+        )
     lines.extend(
         [
-            "## Recommended next actions",
-            "",
-            "1. Install candidate 1:",
-            "   `agent-skill-router install-skill --from-discovery discovery.json --candidate-id 1 --target user`",
-            "",
-            "2. Preview candidate 1:",
-            "   `agent-skill-router install-skill --from-discovery discovery.json --candidate-id 1 --dry-run`",
-            "",
-            "3. Decline installation:",
-            "   Continue with Codex's normal capabilities for the original task.",
-            "",
-            "If you do not want to install any skill, continue the original task directly with Codex's built-in capabilities.",
-            "",
-            "## Safe installation workflow",
-            "",
-            "1. Open the repository.",
-            "2. Inspect `SKILL.md`.",
-            "3. Check whether scripts exist.",
-            "4. Do not run install scripts automatically.",
-            "5. Copy the selected skill folder into `.agents/skills/` or `~/.agents/skills/`.",
-            "6. Run:",
-            "   `agent-skill-router risk <installed-skill-path>`",
-            "7. Restart Codex.",
-            "8. Run:",
-            f"   `agent-skill-router activate --task \"{task or ''}\"`",
-            "9. Let Codex read and follow the installed skill's `SKILL.md`.",
-            "",
             "## Important limitation",
             "",
             "agent-skill-router does not force Codex to internally invoke another skill. It discovers, selects, and generates an activation plan so the current agent can read and follow the best matching skill safely.",

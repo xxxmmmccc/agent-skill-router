@@ -46,3 +46,29 @@ def test_scan_finds_agent_file(tmp_path):
 
     assert result.skills[0].name == "reviewer"
     assert result.skills[0].kind == "agent"
+
+
+def test_scan_finds_codex_user_skill(tmp_path):
+    skill = tmp_path / "home" / ".codex" / "skills" / "codex-demo" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text(
+        "---\nname: codex-demo\ndescription: Codex user skill\n---\n",
+        encoding="utf-8",
+    )
+
+    result = scan_capabilities(tmp_path / "project", home=tmp_path / "home")
+
+    assert [item.name for item in result.skills] == ["codex-demo"]
+    assert result.skills[0].location_type == "user"
+
+
+def test_scan_deduplicates_default_and_explicit_codex_home(tmp_path, monkeypatch):
+    codex_home = tmp_path / "home" / ".codex"
+    skill = codex_home / "skills" / "codex-demo" / "SKILL.md"
+    skill.parent.mkdir(parents=True)
+    skill.write_text("---\nname: codex-demo\n---\n", encoding="utf-8")
+    monkeypatch.setenv("CODEX_HOME", str(codex_home))
+
+    result = scan_capabilities(tmp_path / "project", home=tmp_path / "home")
+
+    assert [item.name for item in result.skills] == ["codex-demo"]

@@ -11,9 +11,11 @@ Agent Skill Router is a meta skill for discovering local AI agent capabilities, 
 
 1. Identify the user's task and whether they need discovery, project detection, recommendations, a report, or risk review.
 2. Scan local capabilities in read-only mode.
+   Include repository skill directories, `~/.agents/skills`, `~/.codex/skills`, `$CODEX_HOME/skills`, and `~/.copilot/skills`, deduplicated by resolved path.
 3. Build a safe project profile from file names, directory names, dependency names, project type, and explicit task keywords.
 4. Judge whether discovered skills, agents, instruction files, and MCP configs match the project and task.
 5. Select the best local skill when one matches the task.
+   Normalize common English and Chinese task phrases, and do not activate a weak task match below the local confidence threshold.
 6. If no good local skill exists and online mode is explicitly enabled, search real online GitHub/catalog skills.
 7. Score online candidates by project relevance first, then skill validity, quality, freshness, trust, and safety.
 8. Show candidates to the user for selection.
@@ -23,6 +25,14 @@ Agent Skill Router is a meta skill for discovering local AI agent capabilities, 
 12. Follow selected skill instructions when possible after reading that skill's `SKILL.md`.
 13. Recommend missing capabilities from the local recommendation catalog when no local or online candidate matches.
 14. Output safe next steps, including manual install targets and review notes.
+
+## Windows And PATH Notes
+
+- On Windows, if `agent-skill-router` is not available in `PATH`, use `py -m agent_skill_router.cli ...`.
+- Prefer module-form examples when helping a user whose Python user `Scripts` directory is not in `PATH`.
+- Missing Git does not prevent local skill discovery, `select`, `activate`, or Codex discovering an installed user skill.
+- Do not treat PATH or Git issues as proof that the skill installation failed. Check whether `~/.agents/skills/agent-skill-router/SKILL.md` exists first.
+- Use `agent-skill-router doctor` or `py -m agent_skill_router.cli doctor` to distinguish core install status from optional PATH/Git issues.
 
 ## Safety Rules
 
@@ -104,6 +114,12 @@ Preview or install an online candidate:
 ```bash
 agent-skill-router install-skill --from-discovery discovery.json --candidate-id 1 --dry-run
 agent-skill-router install-skill --from-discovery discovery.json --candidate-id 1 --target user
+```
+
+When multiple skill paths are found, rerun with the selected path:
+
+```bash
+agent-skill-router install-skill --url https://github.com/owner/repository --skill-path skills/example/SKILL.md --dry-run
 ```
 
 Create a report:

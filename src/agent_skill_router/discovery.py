@@ -7,6 +7,7 @@ from .detector import detect_project
 from .models import NetworkStatus, OnlineDiscoveryResult
 from .online import DiscoveryCache, cache_key
 from .project_profile import build_project_profile
+from .providers.catalog_provider import CombinedProvider
 from .providers.github_provider import GitHubProvider
 from .recommender import recommend_capabilities
 from .scanner import scan_capabilities
@@ -15,8 +16,8 @@ from .selector import select_capabilities
 LOCAL_CONFIDENCE_THRESHOLD = 0.65
 
 
-def default_provider() -> GitHubProvider:
-    return GitHubProvider()
+def default_provider() -> CombinedProvider:
+    return CombinedProvider()
 
 
 def discover_capabilities(

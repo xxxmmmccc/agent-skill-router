@@ -1,0 +1,52 @@
+{
+  "codex_home": "C:/Users/example/.codex",
+  "codex_home_detected": true,
+  "codex_agents_md_exists": true,
+  "installed_as_user_skill": true,
+  "installed_as_repo_skill": false,
+  "cli_command_available": false,
+  "python_module_available": true,
+  "git_available": false,
+  "github_token_detected": false,
+  "online_cache_location": "C:/Users/example/AppData/Local/agent-skill-router/cache/online-discovery.json",
+  "recommended_next_step": "Ready. Run py -m agent_skill_router.cli select or activate for a task.",
+  "user_skill_update_available": false,
+  "codex_can_discover_skill": true,
+  "fallback_command": "py -m agent_skill_router.cli",
+  "scripts_dir": "C:/Users/example/AppData/Roaming/Python/Python314/Scripts",
+  "scripts_dir_in_path": false,
+  "path_fix_command": "$old = [Environment]::GetEnvironmentVariable('Path', 'User'); [Environment]::SetEnvironmentVariable('Path', \"$old;C:/Users/example/AppData/Roaming/Python/Python314/Scripts\", 'User')",
+  "git_blocking": false,
+  "git_impact": [
+    "GitHub publishing",
+    "git clone",
+    "git-based install flows"
+  ],
+  "recommended_next_steps": [
+    "py -m agent_skill_router.cli activate --task \"write a software testing report\""
+  ],
+  "core_status": {
+    "python_module_available": true,
+    "installed_as_user_skill": true,
+    "installed_as_repo_skill": false,
+    "codex_can_discover_skill": true,
+    "codex_agents_md_exists": true,
+    "user_skill_update_available": false
+  },
+  "cli_status": {
+    "command_available": false,
+    "fallback_command": "py -m agent_skill_router.cli",
+    "scripts_dir": "C:/Users/example/AppData/Roaming/Python/Python314/Scripts",
+    "scripts_dir_in_path": false,
+    "path_fix_command": "$old = [Environment]::GetEnvironmentVariable('Path', 'User'); [Environment]::SetEnvironmentVariable('Path', \"$old;C:/Users/example/AppData/Roaming/Python/Python314/Scripts\", 'User')"
+  },
+  "git_status": {
+    "git_available": false,
+    "blocking": false,
+    "impact": [
+      "GitHub publishing",
+      "git clone",
+      "git-based install flows"
+    ]
+  }
+}

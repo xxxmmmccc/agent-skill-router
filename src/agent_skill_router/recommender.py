@@ -5,18 +5,8 @@ from typing import Any
 
 import yaml
 
+from .matching import task_categories
 from .models import DetectionResult, Recommendation, ScanResult
-
-TASK_KEYWORDS = {
-    "software-testing": {"test", "testing", "pytest", "qa"},
-    "documentation": {"doc", "docs", "readme", "documentation"},
-    "academic-report": {"paper", "thesis", "academic", "report"},
-    "slides-presentation": {"slides", "ppt", "presentation", "deck"},
-    "devops": {"docker", "ci", "deploy", "workflow"},
-    "machine-learning": {"ml", "model", "training"},
-    "web-frontend": {"ui", "frontend", "react", "vue", "browser"},
-    "python-data": {"data", "pandas", "analysis", "notebook"},
-}
 
 
 def load_catalog() -> dict[str, list[dict[str, Any]]]:
@@ -28,15 +18,7 @@ def load_catalog() -> dict[str, list[dict[str, Any]]]:
 
 
 def _task_categories(task: str | None) -> list[str]:
-    if not task:
-        return []
-    lowered = task.lower()
-    scored: list[tuple[int, str]] = []
-    for category, keywords in TASK_KEYWORDS.items():
-        score = sum(1 for keyword in keywords if keyword in lowered)
-        if score:
-            scored.append((score, category))
-    return [category for _, category in sorted(scored, reverse=True)]
+    return task_categories(task)
 
 
 def _installed_names(scan: ScanResult) -> set[str]:
@@ -114,4 +96,3 @@ def recommend_capabilities(
             if len(recommendations) >= limit:
                 return recommendations
     return recommendations
-

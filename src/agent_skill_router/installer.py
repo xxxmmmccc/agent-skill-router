@@ -7,7 +7,7 @@ import shutil
 import sys
 import tempfile
 import urllib.parse
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .models import InstallCandidate, InstallResult
@@ -19,6 +19,7 @@ def install_skill(
     url: str | None = None,
     candidate_id: int | None = None,
     from_discovery: str | Path | None = None,
+    skill_path: str | None = None,
     target: str = "user",
     home: str | Path | None = None,
     repo_root: str | Path = ".",
@@ -38,14 +39,41 @@ def install_skill(
     if not skill_paths:
         candidate = InstallCandidate(candidate_id or 1, full_name, candidate_url, [])
         return InstallResult("no-skill-found", candidate, "", [], "", "unknown", [], "No SKILL.md found.", [])
-    selected = skill_paths[0]
+    candidate = InstallCandidate(candidate_id or 1, full_name, candidate_url, skill_paths)
+    if skill_path is None and len(skill_paths) > 1:
+        return InstallResult(
+            "skill-selection-required",
+            candidate,
+            "",
+            [],
+            "",
+            "unknown",
+            [],
+            "Multiple skills were found. Re-run with --skill-path using one of the listed paths.",
+            [f"Choose one of: {', '.join(skill_paths)}"],
+        )
+    if skill_path is not None and skill_path not in skill_paths:
+        raise ValueError(f"--skill-path must be one of: {', '.join(skill_paths)}")
+    selected = skill_path or skill_paths[0]
     skill_name = _skill_name(full_name, selected)
     install_target = _target_dir(target, skill_name, home, repo_root)
-    candidate = InstallCandidate(candidate_id or 1, full_name, candidate_url, skill_paths)
 
     with tempfile.TemporaryDirectory(prefix="agent-skill-router-install-") as tmp:
         temp_dir = Path(tmp) / skill_name
         files = _download_skill(provider, full_name, branch, selected, temp_dir)
+        downloaded_skill = temp_dir / "SKILL.md"
+        if not downloaded_skill.is_file() or downloaded_skill.stat().st_size == 0:
+            return InstallResult(
+                "download-failed",
+                candidate,
+                selected,
+                files,
+                str(install_target),
+                "unknown",
+                ["Downloaded skill is missing a non-empty SKILL.md."],
+                "Skill download was incomplete; nothing was installed.",
+                ["Retry the preview later or inspect the repository manually."],
+            )
         risk = assess_risk(temp_dir)
         summary = [finding.reason for finding in risk.findings]
         if dry_run:
@@ -66,7 +94,12 @@ def install_skill(
             can_prompt = sys.stdin.isatty() if interactive is None else interactive
             if not can_prompt:
                 return InstallResult("needs-confirmation", candidate, selected, files, str(install_target), risk.level, summary, "User confirmation required. Re-run with --yes after preview.", _next_steps(str(install_target)))
-            answer = input(f"Install {full_name} to {install_target}? Type 'yes' to continue: ")
+            unique_summary = list(dict.fromkeys(summary))
+            risk_text = "; ".join(unique_summary) if unique_summary else risk.recommendation
+            answer = input(
+                f"Risk: {risk.level}. Findings: {risk_text}\n"
+                f"Install {full_name} to {install_target}? Type 'yes' to continue: "
+            )
             if answer.strip().lower() != "yes":
                 return InstallResult("declined", candidate, selected, files, str(install_target), risk.level, summary, "User declined installation.", _next_steps(str(install_target)))
         if install_target.exists() and force:
@@ -101,21 +134,7 @@ def _repo_meta(provider: GitHubProvider, owner: str, repo: str) -> dict[str, Any
 
 
 def _find_skill_paths(provider: GitHubProvider, full_name: str, branch: str) -> list[str]:
-    paths: list[str] = []
-    try:
-        provider.client.get_json(f"{GITHUB_API}/repos/{full_name}/contents/SKILL.md?ref={urllib.parse.quote(branch)}")
-        paths.append("SKILL.md")
-    except Exception:
-        pass
-    try:
-        payload, _ = provider.client.get_json(f"{GITHUB_API}/repos/{full_name}/contents/skills?ref={urllib.parse.quote(branch)}")
-        if isinstance(payload, list):
-            for item in payload:
-                if item.get("type") == "dir":
-                    paths.append(f"skills/{item.get('name')}/SKILL.md")
-    except Exception:
-        pass
-    return paths
+    return provider.find_skill_paths(full_name, branch)
 
 
 def _download_skill(provider: GitHubProvider, full_name: str, branch: str, selected_skill_path: str, target: Path) -> list[str]:
@@ -142,7 +161,7 @@ def _download_path(provider: GitHubProvider, full_name: str, branch: str, remote
             if item.get("type") == "dir":
                 files.extend(_download_path(provider, full_name, branch, item_path, target, base=base))
             elif item.get("type") == "file":
-                files.extend(_write_file_item(item, target, base))
+                files.extend(_download_path(provider, full_name, branch, item_path, target, base=base))
         return files
     if isinstance(payload, dict) and payload.get("type", "file") == "file":
         return _write_file_item(payload, target, base)
@@ -150,10 +169,16 @@ def _download_path(provider: GitHubProvider, full_name: str, branch: str, remote
 
 
 def _write_file_item(item: dict[str, Any], target: Path, base: str) -> list[str]:
-    remote_path = item.get("path") or item.get("name")
-    rel = Path(remote_path)
-    if base and str(rel).replace("\\", "/").startswith(base + "/"):
-        rel = Path(str(rel).replace("\\", "/")[len(base) + 1 :])
+    remote_path = str(item.get("path") or item.get("name") or "").replace("\\", "/")
+    normalized = PurePosixPath(remote_path)
+    if not remote_path or normalized.is_absolute() or ".." in normalized.parts:
+        return []
+    if base:
+        prefix = base.rstrip("/") + "/"
+        if not remote_path.startswith(prefix):
+            return []
+        remote_path = remote_path[len(prefix) :]
+    rel = Path(*PurePosixPath(remote_path).parts)
     content = item.get("content", "")
     data = base64.b64decode(content) if item.get("encoding") == "base64" else str(content).encode("utf-8")
     out = target / rel

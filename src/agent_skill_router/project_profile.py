@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 
+from .matching import task_tokens
 from .models import DetectionResult, ProjectProfile, ScanResult
 
 SENSITIVE_NAMES = {".env", "id_rsa", "id_ed25519", "token", "credentials", "credential"}
@@ -64,14 +65,20 @@ def _python_deps(root: Path) -> set[str]:
 
 
 def _task_words(task: str | None) -> set[str]:
-    words = {word for word in re.findall(r"[a-z0-9]+", (task or "").lower()) if len(word) > 2}
-    if {"test", "testing", "playwright", "pytest"} & words:
-        words.add("testing")
-    if {"slide", "slides", "presentation", "ppt"} & words:
-        words.add("presentation")
+    words = task_tokens(task)
     if {"ml", "model", "sklearn", "torch"} & words:
         words.add("machine-learning")
     return words
+
+
+def _has_source_file(root: Path, suffixes: tuple[str, ...]) -> bool:
+    if any(any(root.glob(f"*{suffix}")) for suffix in suffixes):
+        return True
+    for directory_name in ("src", "app", "lib", "tests"):
+        directory = root / directory_name
+        if directory.is_dir() and any(any(directory.rglob(f"*{suffix}")) for suffix in suffixes):
+            return True
+    return False
 
 
 def build_project_profile(
@@ -101,7 +108,7 @@ def build_project_profile(
     if (project_root / "package.json").exists():
         languages.append("javascript")
         package_managers.append("npm")
-    if list(project_root.glob("**/*.ts")) or list(project_root.glob("**/*.tsx")) or "typescript" in all_deps:
+    if _has_source_file(project_root, (".ts", ".tsx")) or "typescript" in all_deps:
         languages.extend(["typescript", "javascript"])
     if {"pyproject.toml", "requirements.txt"} & {Path(item.path).name for item in scan.project_files}:
         languages.append("python")

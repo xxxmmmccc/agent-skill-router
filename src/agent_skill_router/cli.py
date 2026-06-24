@@ -22,6 +22,64 @@ def _print_json(data: dict[str, Any] | list[dict[str, Any]]) -> None:
     print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True))
 
 
+def _yes_no(value: bool) -> str:
+    return "yes" if value else "no"
+
+
+def _yes_no_unknown(value: bool | None) -> str:
+    return "unknown" if value is None else _yes_no(value)
+
+
+def _render_doctor(data: dict[str, Any]) -> str:
+    core = data["core_status"]
+    cli = data["cli_status"]
+    git = data["git_status"]
+    lines = [
+        "Agent Skill Router Doctor",
+        "",
+        "Core status:",
+        f"- Python module: {'available' if core['python_module_available'] else 'missing'}",
+        f"- User skill installed: {_yes_no(core['installed_as_user_skill'])}",
+        f"- Repo skill installed: {_yes_no(core['installed_as_repo_skill'])}",
+        f"- Codex guidance installed: {_yes_no(core['codex_agents_md_exists'])}",
+        f"- Codex can discover skill: {'likely yes' if core['codex_can_discover_skill'] else 'no'}",
+        f"- User skill update available: {_yes_no_unknown(core.get('user_skill_update_available'))}",
+        "",
+        "CLI status:",
+        f"- agent-skill-router command in PATH: {_yes_no(cli['command_available'])}",
+        f"- Fallback command: {cli['fallback_command']}",
+        f"- Python Scripts directory: {cli['scripts_dir'] or 'unknown'}",
+        f"- Python Scripts directory in PATH: {_yes_no(cli['scripts_dir_in_path'])}",
+    ]
+    issues: list[str] = []
+    if not cli["command_available"]:
+        issues.extend(
+            [
+                "- Python Scripts directory is not in PATH.",
+                f"  You can still use: {cli['fallback_command']} <command>",
+            ]
+        )
+        if cli.get("path_fix_command"):
+            issues.append(f"  Optional PowerShell PATH command: {cli['path_fix_command']}")
+    if not git["git_available"]:
+        issues.extend(
+            [
+                "- Git is not in PATH.",
+                "  This does not affect local scan/select/activate.",
+                "  It does not affect Codex discovering an installed user skill.",
+                "  It only affects GitHub publishing, git clone, or git-based install flows.",
+            ]
+        )
+    if core["installed_as_user_skill"]:
+        issues.append("- Core skill is installed and usable; PATH/Git issues are not blockers.")
+    if issues:
+        lines.extend(["", "Non-blocking issues:", *issues])
+    lines.extend(["", "Recommended next steps:"])
+    for index, step in enumerate(data.get("recommended_next_steps") or [data["recommended_next_step"]], 1):
+        lines.append(f"{index}. {step}")
+    return "\n".join(lines)
+
+
 def _render_scan(data: dict[str, Any]) -> str:
     lines = [f"Agent Skill Router scan: {data['root']}"]
     for key, title in (
@@ -243,6 +301,7 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument("--url", default=None, help="GitHub repository URL.")
     install.add_argument("--candidate-id", type=int, default=None, help="1-based candidate id from a discovery result.")
     install.add_argument("--from-discovery", default=None, help="Discovery JSON file containing online_candidates.")
+    install.add_argument("--skill-path", default=None, help="Select a specific SKILL.md path when a repository contains multiple skills.")
     install.add_argument("--target", choices=["user", "repo"], default="user", help="Install target.")
     install.add_argument("--dry-run", action="store_true", help="Preview without writing to the target.")
     install.add_argument("--yes", action="store_true", help="Confirm installation non-interactively.")
@@ -380,9 +439,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.json:
             _print_json(result)
         else:
-            print("Agent Skill Router Doctor")
-            for key, value in result.items():
-                print(f"- {key}: {value}")
+            print(_render_doctor(result))
         return 0
     if args.command == "bootstrap":
         result = bootstrap_skill(root, dry_run=args.dry_run, force=args.force).to_dict()
@@ -407,6 +464,7 @@ def main(argv: list[str] | None = None) -> int:
                 url=args.url,
                 candidate_id=args.candidate_id,
                 from_discovery=args.from_discovery,
+                skill_path=args.skill_path,
                 target=args.target,
                 repo_root=root,
                 dry_run=args.dry_run,

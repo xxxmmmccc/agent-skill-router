@@ -9,6 +9,44 @@
   "git_available": true,
   "github_token_detected": false,
   "online_cache_location": "/home/user/.cache/agent-skill-router/online-discovery.json",
-  "recommended_next_step": "Ready. Run agent-skill-router select or activate for a task."
+  "recommended_next_step": "Ready. Run agent-skill-router select or activate for a task.",
+  "codex_can_discover_skill": true,
+  "fallback_command": "py -m agent_skill_router.cli",
+  "scripts_dir": "/home/user/.local/bin",
+  "scripts_dir_in_path": true,
+  "path_fix_command": "export PATH=\"$PATH:/home/user/.local/bin\"",
+  "git_blocking": false,
+  "git_impact": [
+    "GitHub publishing",
+    "git clone",
+    "git-based install flows"
+  ],
+  "recommended_next_steps": [
+    "agent-skill-router activate --task \"write a software testing report\""
+  ],
+  "user_skill_update_available": false,
+  "core_status": {
+    "python_module_available": true,
+    "installed_as_user_skill": true,
+    "installed_as_repo_skill": false,
+    "codex_can_discover_skill": true,
+    "codex_agents_md_exists": true,
+    "user_skill_update_available": false
+  },
+  "cli_status": {
+    "command_available": true,
+    "fallback_command": "py -m agent_skill_router.cli",
+    "scripts_dir": "/home/user/.local/bin",
+    "scripts_dir_in_path": true,
+    "path_fix_command": "export PATH=\"$PATH:/home/user/.local/bin\""
+  },
+  "git_status": {
+    "git_available": true,
+    "blocking": false,
+    "impact": [
+      "GitHub publishing",
+      "git clone",
+      "git-based install flows"
+    ]
+  }
 }
-

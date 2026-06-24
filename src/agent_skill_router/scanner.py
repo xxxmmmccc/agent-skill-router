@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -9,11 +10,13 @@ from .models import Capability, ProjectFile, ScanResult
 
 PROJECT_SKILL_DIRS = [
     ".agents/skills",
+    ".codex/skills",
     ".github/skills",
     ".claude/skills",
 ]
 USER_SKILL_DIRS = [
     ".agents/skills",
+    ".codex/skills",
     ".copilot/skills",
 ]
 PROJECT_AGENT_DIRS = [
@@ -101,6 +104,18 @@ def _scan_capability_dir(base: Path, location_type: str, kind: str, marker: str)
     return found
 
 
+def _dedupe_capabilities(items: list[Capability]) -> list[Capability]:
+    unique: list[Capability] = []
+    seen: set[str] = set()
+    for item in items:
+        key = str(Path(item.path).resolve()).casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(item)
+    return unique
+
+
 def scan_capabilities(root: str | Path = ".", home: str | Path | None = None) -> ScanResult:
     project_root = Path(root).resolve()
     user_home = Path(home).expanduser().resolve() if home is not None else Path.home()
@@ -113,6 +128,8 @@ def scan_capabilities(root: str | Path = ".", home: str | Path | None = None) ->
         skills.extend(_scan_capability_dir(project_root / rel, "project", "skill", "SKILL.md"))
     for rel in USER_SKILL_DIRS:
         skills.extend(_scan_capability_dir(user_home / rel, "user", "skill", "SKILL.md"))
+    codex_home = Path(os.environ.get("CODEX_HOME", user_home / ".codex")).expanduser()
+    skills.extend(_scan_capability_dir(codex_home / "skills", "user", "skill", "SKILL.md"))
     for rel in PROJECT_AGENT_DIRS:
         skills.extend(_scan_capability_dir(project_root / rel, "project", "agent", "AGENT.md"))
     for rel in USER_AGENT_DIRS:
@@ -145,7 +162,7 @@ def scan_capabilities(root: str | Path = ".", home: str | Path | None = None) ->
 
     return ScanResult(
         root=str(project_root),
-        skills=skills,
+        skills=_dedupe_capabilities(skills),
         instruction_files=instruction_files,
         mcp_configs=mcp_configs,
         project_files=project_files,

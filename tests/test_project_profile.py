@@ -22,6 +22,16 @@ def test_project_profile_detects_python_pytest_project(tmp_path):
     assert {"python", "pytest", "package"} <= set(profile.task_keywords)
 
 
+def test_project_profile_normalizes_chinese_task_keywords(tmp_path):
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+
+    profile = build_project_profile(tmp_path, scan, detection, task="写一份软件测试报告")
+
+    assert "testing" in profile.task_keywords
+    assert "report" in profile.task_keywords
+
+
 def test_project_profile_detects_react_vite_playwright_project(tmp_path):
     (tmp_path / "package.json").write_text(
         '{"dependencies":{"react":"latest","vite":"latest"},"devDependencies":{"@playwright/test":"latest","typescript":"latest"}}',
@@ -59,3 +69,15 @@ def test_project_profile_detects_machine_learning_project(tmp_path):
     assert "jupyter" in profile.doc_tools
     assert {"machine-learning", "python", "notebook", "pandas", "sklearn"} <= set(profile.task_keywords)
 
+
+def test_project_profile_ignores_typescript_files_inside_node_modules(tmp_path):
+    (tmp_path / "package.json").write_text('{"dependencies":{}}', encoding="utf-8")
+    generated = tmp_path / "node_modules" / "demo" / "index.ts"
+    generated.parent.mkdir(parents=True)
+    generated.write_text("export {}", encoding="utf-8")
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+
+    profile = build_project_profile(tmp_path, scan, detection)
+
+    assert "typescript" not in profile.languages

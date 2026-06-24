@@ -256,9 +256,39 @@ class DoctorResult:
     github_token_detected: bool
     online_cache_location: str
     recommended_next_step: str
+    codex_can_discover_skill: bool = False
+    fallback_command: str = "py -m agent_skill_router.cli"
+    scripts_dir: str = ""
+    scripts_dir_in_path: bool = False
+    path_fix_command: str = ""
+    git_blocking: bool = False
+    git_impact: list[str] = field(default_factory=list)
+    recommended_next_steps: list[str] = field(default_factory=list)
+    user_skill_update_available: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        data["core_status"] = {
+            "python_module_available": self.python_module_available,
+            "installed_as_user_skill": self.installed_as_user_skill,
+            "installed_as_repo_skill": self.installed_as_repo_skill,
+            "codex_can_discover_skill": self.codex_can_discover_skill,
+            "codex_agents_md_exists": self.codex_agents_md_exists,
+            "user_skill_update_available": self.user_skill_update_available,
+        }
+        data["cli_status"] = {
+            "command_available": self.cli_command_available,
+            "fallback_command": self.fallback_command,
+            "scripts_dir": self.scripts_dir,
+            "scripts_dir_in_path": self.scripts_dir_in_path,
+            "path_fix_command": self.path_fix_command,
+        }
+        data["git_status"] = {
+            "git_available": self.git_available,
+            "blocking": self.git_blocking,
+            "impact": self.git_impact,
+        }
+        return data
 
 
 @dataclass(frozen=True)
@@ -269,6 +299,8 @@ class BootstrapResult:
     dry_run: bool
     force: bool
     message: str
+    already_installed: bool = False
+    update_available: bool | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

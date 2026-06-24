@@ -9,9 +9,10 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from . import __version__
 from .models import ProjectProfile
 
-USER_AGENT = "agent-skill-router/0.1 (+https://github.com/your-org/agent-skill-router)"
+USER_AGENT = f"agent-skill-router/{__version__} (+https://github.com/xxxmmmccc/agent-skill-router)"
 
 
 class HttpClient:
@@ -92,4 +93,3 @@ class DiscoveryCache:
             self.path.write_text(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True), encoding="utf-8")
         except (OSError, json.JSONDecodeError, TypeError):
             return
-

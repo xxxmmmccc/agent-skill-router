@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/agent-skill-router/schemas/report.schema.json",
+  "$id": "https://raw.githubusercontent.com/xxxmmmccc/agent-skill-router/main/docs/schemas/report.schema.json",
   "title": "Agent Skill Router Report JSON Output",
   "type": "object",
   "required": ["project_type", "scan", "recommendations", "risk_reminders", "next_steps"],
@@ -19,4 +19,3 @@
   },
   "additionalProperties": false
 }
-

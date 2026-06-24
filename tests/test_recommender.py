@@ -11,6 +11,15 @@ def test_recommends_testing_skill_for_testing_task():
     assert any("testing" in rec.name or rec.category == "software-testing" for rec in recs)
 
 
+def test_recommends_testing_skill_for_chinese_testing_task():
+    scan = ScanResult(root=".", skills=[], instruction_files=[], mcp_configs=[], project_files=[])
+    detection = DetectionResult(primary_type="unknown", scores={"unknown": 0.0}, evidence=[])
+
+    recs = recommend_capabilities(detection, scan, task="写一份软件测试报告", limit=3)
+
+    assert recs[0].category == "software-testing"
+
+
 def test_marks_existing_related_skill_without_duplicate_install():
     scan = ScanResult(
         root=".",

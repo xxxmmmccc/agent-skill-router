@@ -1,28 +1,17 @@
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
+from .matching import CATEGORY_TOKENS, task_tokens
 from .models import DetectionResult, ScanResult, SelectedCapability, SelectionResult
 from .recommender import recommend_capabilities
 from .risk import assess_risk
 
-DOMAIN_KEYWORDS = {
-    "software-testing": {"test", "testing", "pytest", "qa", "coverage", "quality"},
-    "slides-presentation": {"slide", "slides", "ppt", "pptx", "presentation", "deck"},
-    "documentation": {"doc", "docs", "documentation", "readme", "manual"},
-    "academic-report": {"report", "paper", "thesis", "citation", "academic"},
-    "web-frontend": {"frontend", "ui", "react", "vue", "browser"},
-    "python-package": {"python", "package", "cli", "pytest"},
-    "python-data": {"data", "pandas", "notebook", "analysis"},
-    "machine-learning": {"ml", "model", "training", "evaluation"},
-    "devops": {"docker", "ci", "deploy", "workflow"},
-}
-STOPWORDS = {"a", "an", "and", "for", "the", "to", "with", "create", "write", "make", "current"}
+DOMAIN_KEYWORDS = CATEGORY_TOKENS
 
 
 def _tokens(text: str) -> set[str]:
-    return {token for token in re.findall(r"[a-z0-9]+", text.lower()) if token not in STOPWORDS and len(token) > 1}
+    return task_tokens(text)
 
 
 def _skill_text(skill) -> str:
@@ -88,6 +77,8 @@ def select_capabilities(
             )
         )
 
+    minimum_score = 0.30 if _tokens(task_text) else 0.15
+    selected = [item for item in selected if item.score >= minimum_score]
     selected.sort(key=lambda item: item.score, reverse=True)
     selected = selected[:limit]
     fallback = [] if selected else recommend_capabilities(detection, scan, task=task_text, limit=5)

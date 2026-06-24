@@ -42,6 +42,43 @@ def test_select_testing_task_prioritizes_testing_skill(tmp_path):
     assert [skill.name for skill in result.selected_skills][:1] == ["testing-agent"]
 
 
+def test_select_chinese_testing_task_prioritizes_testing_skill(tmp_path):
+    _write_skill(tmp_path, "documentation", "Write README files and developer documentation.")
+    _write_skill(tmp_path, "testing-agent", "Software testing strategy, unit tests, QA, pytest, and reports.")
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="写一份软件测试报告")
+
+    assert [skill.name for skill in result.selected_skills][:1] == ["testing-agent"]
+
+
+def test_select_rejects_weak_project_only_match_for_unrelated_task():
+    from agent_skill_router.models import Capability, DetectionResult, ScanResult
+
+    scan = ScanResult(
+        root=".",
+        skills=[
+            Capability(
+                name="python-helper",
+                kind="skill",
+                path="C:/skills/python-helper/SKILL.md",
+                location_type="user",
+                metadata={"description": "Python package formatting"},
+            )
+        ],
+        instruction_files=[],
+        mcp_configs=[],
+        project_files=[],
+    )
+    detection = DetectionResult("python-package", {"python-package": 3.0}, [])
+
+    result = select_capabilities(detection, scan, task="deploy kubernetes infrastructure")
+
+    assert result.selected_skills == []
+    assert result.fallback_recommendations
+
+
 def test_select_slides_task_prioritizes_presentation_skill(tmp_path):
     _write_skill(tmp_path, "testing-agent", "Software testing strategy and QA reports.")
     _write_skill(tmp_path, "presentation-deck", "Create slides, presentation decks, PPTX, and executive reports.")
@@ -90,4 +127,3 @@ def test_activate_json_is_parseable(tmp_path, capsys):
     assert payload["mode"] == "selected"
     assert payload["selected_skills"][0]["name"] == "testing-agent"
     assert payload["steps"]
-

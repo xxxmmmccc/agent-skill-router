@@ -25,7 +25,7 @@ It is designed for developers who ask:
 - It does not run remote scripts.
 - It does not upload local scan results.
 - It does not read secrets such as `.env`, SSH keys, tokens, or credential stores.
-- It does not depend on GitHub or network search in the first version.
+- It does not access GitHub or any network unless the user explicitly passes `--online`.
 
 ## Install As A CLI
 
@@ -55,6 +55,22 @@ If `agent-skill-router.exe` is not on `PATH`, either add the Python `Scripts` di
 py -m agent_skill_router.cli scan
 py -m agent_skill_router.cli recommend --task "write tests"
 ```
+
+`doctor` reports the detected Python `Scripts` directory and a PowerShell command you can copy if you choose to add it to your user `PATH`. The tool never edits `PATH` automatically.
+
+The scanner checks repository-level skill directories plus user-level `~/.agents/skills`, `~/.codex/skills`, `$CODEX_HOME/skills`, and `~/.copilot/skills`. Duplicate paths are reported once.
+
+## Git Is Optional
+
+Git is not required for local skill discovery or activation. If Git is not installed or not in `PATH`, these commands still work:
+
+```powershell
+py -m agent_skill_router.cli scan
+py -m agent_skill_router.cli select --task "write a software testing report"
+py -m agent_skill_router.cli activate --task "write a software testing report"
+```
+
+Missing Git only affects GitHub publishing, `git clone`, and git-based install flows. It does not affect Codex discovering a user skill installed at `~/.agents/skills/agent-skill-router/`.
 
 ## Install As A Codex Skill
 
@@ -91,6 +107,32 @@ agent-skill-router doctor
 ```
 
 Then restart Codex. The guidance is written to `~/.codex/AGENTS.md` inside a managed marker section, preserving your existing content.
+
+On Windows, use the module form if the executable is not in `PATH`:
+
+```powershell
+py -m agent_skill_router.cli bootstrap
+py -m agent_skill_router.cli setup-codex-guidance
+py -m agent_skill_router.cli doctor
+```
+
+### Windows Quick Verification
+
+```powershell
+py -m agent_skill_router.cli doctor
+py -m agent_skill_router.cli setup-codex-guidance
+py -m agent_skill_router.cli scan
+py -m agent_skill_router.cli select --task "write a software testing report"
+py -m agent_skill_router.cli activate --task "write a software testing report"
+```
+
+Restart Codex after `setup-codex-guidance`.
+
+Installation is healthy when:
+
+- `doctor` reports `User skill installed: yes`.
+- `doctor` reports `Codex guidance installed: yes`, or you intentionally skipped global guidance.
+- `scan`, `select`, and `activate` produce normal output.
 
 ## CLI Usage
 
@@ -169,6 +211,12 @@ agent-skill-router install-skill --from-discovery discovery.json --candidate-id 
 agent-skill-router activate --task "write Playwright tests"
 ```
 
+If a repository contains multiple `SKILL.md` files, the installer lists them instead of silently choosing one. Select explicitly:
+
+```bash
+agent-skill-router install-skill --url https://github.com/owner/repository --skill-path skills/testing/SKILL.md --dry-run
+```
+
 Generate a report:
 
 ```bash
@@ -234,10 +282,10 @@ This is not a "popular skills" recommender. Before searching, agent-skill-router
 
 The online query uses only these safe profile keywords. It does not upload source code, README contents, `.env`, SSH keys, token files, credentials, or private configuration. It does not clone repositories, install third-party skills, or execute remote scripts.
 
-GitHub results are lightly verified without cloning:
+GitHub and configured official catalog sources are lightly verified without cloning:
 
 - check whether repository root has `SKILL.md`
-- check whether `skills/*/SKILL.md` appears likely
+- verify whether each reported `skills/*/SKILL.md` actually exists
 - check whether README mentions `SKILL.md`, Agent Skills, Codex Skills, Claude Skills, Copilot Skills, Cursor rules, or MCP
 - mark `has_skill_md` as `unknown` when structure cannot be confirmed
 
@@ -253,7 +301,7 @@ final_score =
   + safety_score * 0.05
 ```
 
-Project relevance has the highest weight. A small repository that matches your Python + pytest project can rank above a popular but unrelated frontend repository.
+Project relevance has the highest weight. GitHub results are not pre-filtered by stars: repositories are broadly retrieved, deduplicated, shortlisted by project metadata, structurally verified, and then reranked. A small repository that matches your Python + pytest project can rank above a popular but unrelated frontend repository.
 
 Use `GITHUB_TOKEN` to raise GitHub API limits:
 
@@ -276,10 +324,10 @@ Recommended workflow for online candidates:
 2. Inspect `SKILL.md`.
 3. Check whether scripts exist.
 4. Do not run install scripts automatically.
-5. Copy the selected skill folder into `.agents/skills/` or `~/.agents/skills/`.
-6. Run `agent-skill-router risk <installed-skill-path>`.
-7. Restart Codex.
-8. Run `agent-skill-router activate --task "<your task>"`.
+5. Run `agent-skill-router install-skill --url <github-url> --dry-run`.
+6. Review the downloaded files and static risk report.
+7. Install only after explicit confirmation.
+8. Restart Codex and rerun `agent-skill-router activate --task "<your task>"`.
 
 Important limitation: agent-skill-router cannot force Codex's underlying runtime to internally invoke another skill. It discovers, scores, and generates an activation plan so the current Codex session can read and follow the best matching skill safely.
 
@@ -324,6 +372,8 @@ If no matching local skill exists, `select` returns an empty `selected_skills` l
 
 If many skills exist, `select` scores and sorts them. Task-to-description matches receive the highest weight, project-type matches receive medium-high weight, and skill name or directory matches receive medium weight. High-risk script findings lower the ranking and are shown as `risk_warning`.
 
+English and common Chinese task phrases are normalized into the same capability categories. With an explicit task, local matches below `0.30` are treated as too weak and the tool returns fallback recommendations instead of activating an unrelated skill.
+
 ## Example Output
 
 ```text
@@ -363,7 +413,7 @@ The output is Markdown and can be handed directly to Codex as a session plan.
 
 ## Roadmap
 
-- Optional `--online` GitHub search, disabled by default.
+- Additional community catalogs and skill-level metadata extraction from large catalog repositories.
 - More project detectors for Java, Go, Rust, and mobile projects.
 - Stronger semantic matching for existing skills.
 - SARIF output for security tooling.

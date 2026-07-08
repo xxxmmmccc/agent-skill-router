@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .matching import CATEGORY_TOKENS, task_tokens
+from .matching import CATEGORY_TOKENS, canonical_tokens, task_tokens
 from .models import DetectionResult, ScanResult, SelectedCapability, SelectionResult
 from .recommender import recommend_capabilities
 from .risk import assess_risk
@@ -23,8 +23,8 @@ def _skill_text(skill) -> str:
 def _score_skill(skill, project_type: str, task: str) -> tuple[float, list[str], str]:
     description = str(skill.metadata.get("description") or "")
     task_tokens = _tokens(task)
-    description_tokens = _tokens(description)
-    name_tokens = _tokens(f"{skill.name} {Path(skill.path).parent.name}")
+    description_tokens = canonical_tokens(description)
+    name_tokens = canonical_tokens(f"{skill.name} {Path(skill.path).parent.name}")
     project_tokens = DOMAIN_KEYWORDS.get(project_type, set())
 
     description_hits = sorted(task_tokens & description_tokens)
@@ -32,13 +32,13 @@ def _score_skill(skill, project_type: str, task: str) -> tuple[float, list[str],
     project_hits = sorted(project_tokens & (description_tokens | name_tokens))
 
     raw = 0.0
-    raw += min(0.55, len(description_hits) * 0.14)
+    raw += min(0.55, len(description_hits) * 0.18)
     raw += min(0.25, len(project_hits) * 0.08)
     raw += min(0.20, len(name_hits) * 0.10)
 
     # Helpful domain inference when users use broad words like "report" or "slides".
     task_domain_hits = sorted(task_tokens & set().union(*DOMAIN_KEYWORDS.values()))
-    skill_domain_hits = sorted(set(_tokens(_skill_text(skill))) & set().union(*DOMAIN_KEYWORDS.values()))
+    skill_domain_hits = sorted(set(canonical_tokens(_skill_text(skill))) & set().union(*DOMAIN_KEYWORDS.values()))
     overlap = sorted(set(task_domain_hits) & set(skill_domain_hits))
     raw += min(0.15, len(overlap) * 0.05)
 
@@ -57,6 +57,9 @@ def select_capabilities(
     selected: list[SelectedCapability] = []
     for skill in scan.skills:
         score, matched_terms, why = _score_skill(skill, detection.primary_type, task_text)
+        if skill.location_type == "project" and score > 0:
+            score = min(1.0, score + 0.12)
+            why = f"{why} Project-local skill received a location preference."
         risk = assess_risk(Path(skill.path).parent)
         if risk.level == "high":
             score *= 0.55

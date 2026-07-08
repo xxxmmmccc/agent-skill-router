@@ -90,6 +90,31 @@ def test_select_slides_task_prioritizes_presentation_skill(tmp_path):
     assert result.selected_skills[0].name == "presentation-deck"
 
 
+def test_presentation_task_matches_ppt_skill(tmp_path):
+    _write_skill(tmp_path, "codex-ppt", "Generate polished PPTX decks from project content.")
+    _write_skill(tmp_path, "theme-helper", "Apply colors and fonts to generated artifacts.")
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="create an academic presentation")
+
+    assert result.selected_skills[0].name == "codex-ppt"
+
+
+def test_bug_report_phrase_does_not_infer_academic_report(tmp_path):
+    _write_skill(
+        tmp_path,
+        "test-driven-development",
+        "Use tests for behavior changes and reproduce each bug report before fixing it.",
+    )
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="write a software testing report")
+
+    assert "report" not in result.selected_skills[0].matched_terms
+
+
 def test_select_returns_fallback_recommendations_when_no_skill(tmp_path):
     (tmp_path / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
 

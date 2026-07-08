@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from agent_skill_router.bootstrap import bootstrap_skill
 from agent_skill_router.cli import main
 from agent_skill_router.doctor import python_scripts_dir, run_doctor
@@ -95,6 +97,27 @@ class MultipleSkillsGitHubClient(NestedSkillGitHubClient):
                 "path": "SKILL.md",
                 "type": "file",
                 "content": base64.b64encode(b"---\nname: root-skill\n---\n").decode(),
+                "encoding": "base64",
+            }, {}
+        return super().get_json(url, headers)
+
+
+class ManyFilesGitHubClient(FakeGitHubClient):
+    def get_json(self, url, headers=None):
+        import base64
+
+        if "/repos/acme/demo/contents/scripts?" in url:
+            return [
+                {"name": f"helper{index}.py", "path": f"scripts/helper{index}.py", "type": "file"}
+                for index in range(3)
+            ], {}
+        if "/repos/acme/demo/contents/scripts/helper" in url:
+            path = url.split("/contents/", 1)[1].split("?", 1)[0]
+            return {
+                "name": path.rsplit("/", 1)[-1],
+                "path": path,
+                "type": "file",
+                "content": base64.b64encode(b"print('ok')\n").decode(),
                 "encoding": "base64",
             }, {}
         return super().get_json(url, headers)
@@ -336,6 +359,44 @@ def test_install_skill_from_discovery_candidate_id(tmp_path):
 
     assert result.status == "installed"
     assert (tmp_path / "repo" / ".agents" / "skills" / "demo" / "SKILL.md").exists()
+
+
+def test_candidate_id_must_be_positive(tmp_path):
+    discovery = tmp_path / "discovery.json"
+    discovery.write_text(json.dumps({"online_candidates": [{"url": "https://github.com/acme/demo"}]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="positive"):
+        install_skill(from_discovery=discovery, candidate_id=0)
+
+
+def test_candidate_id_out_of_range_is_actionable(tmp_path):
+    discovery = tmp_path / "discovery.json"
+    discovery.write_text(json.dumps({"online_candidates": [{"url": "https://github.com/acme/demo"}]}), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="contains 1 candidate"):
+        install_skill(from_discovery=discovery, candidate_id=2)
+
+
+def test_install_rejects_lookalike_github_host():
+    with pytest.raises(ValueError, match="GitHub repository URL"):
+        install_skill(url="https://notgithub.com/acme/demo", dry_run=True)
+
+
+def test_download_stops_when_file_limit_is_exceeded(tmp_path, monkeypatch):
+    import agent_skill_router.installer as installer
+
+    monkeypatch.setattr(installer, "MAX_FILES", 2)
+    result = install_skill(
+        url="https://github.com/acme/demo",
+        target="user",
+        home=tmp_path / "home",
+        repo_root=tmp_path / "repo",
+        dry_run=True,
+        provider=GitHubProvider(client=ManyFilesGitHubClient()),
+    )
+
+    assert result.status == "download-limits-exceeded"
+    assert not (tmp_path / "home" / ".agents" / "skills" / "demo").exists()
 
 
 def test_doctor_json_cli_is_parseable(tmp_path, monkeypatch, capsys):

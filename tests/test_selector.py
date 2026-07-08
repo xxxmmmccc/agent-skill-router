@@ -115,6 +115,21 @@ def test_bug_report_phrase_does_not_infer_academic_report(tmp_path):
     assert "report" not in result.selected_skills[0].matched_terms
 
 
+def test_high_risk_exact_match_can_outrank_low_risk_generic_skill(tmp_path):
+    _write_skill(tmp_path, "codex-ppt", "Generate polished PPTX decks and presentations.")
+    script = tmp_path / ".agents" / "skills" / "codex-ppt" / "scripts" / "render.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("print(os.getenv('OPENAI_API_KEY'))\n", encoding="utf-8")
+    _write_skill(tmp_path, "theme-factory", "Apply themes to slides, reports, and documents.")
+
+    scan = scan_capabilities(tmp_path, home=tmp_path / "home")
+    detection = detect_project(tmp_path, scan)
+    result = select_capabilities(detection, scan, task="create an academic presentation")
+
+    assert result.selected_skills[0].name == "codex-ppt"
+    assert result.selected_skills[0].risk_warning == "high"
+
+
 def test_select_returns_fallback_recommendations_when_no_skill(tmp_path):
     (tmp_path / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
 

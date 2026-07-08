@@ -18,6 +18,7 @@ Agent Skill Router is a meta skill for discovering local AI agent capabilities, 
    Normalize common English and Chinese task phrases, and do not activate a weak task match below the local confidence threshold.
 6. If no good local skill exists and online mode is explicitly enabled, search real online GitHub/catalog skills.
 7. Score online candidates by project relevance first, then skill validity, quality, freshness, trust, and safety.
+   When a catalog contains multiple `SKILL.md` files, prefer concrete skill candidates scored from their own name, description, and path.
 8. Show candidates to the user for selection.
 9. If the user agrees to install, use `agent-skill-router install-skill` with preview-first workflow.
 10. If the user declines installation, continue completing the original task with Codex's normal capabilities.
@@ -48,6 +49,9 @@ Agent Skill Router is a meta skill for discovering local AI agent capabilities, 
 - Do not upload source code or README contents; use only safe project profile keywords.
 - Do not install third-party skills without user confirmation.
 - Do not overwrite existing skills unless the user explicitly uses `--force`.
+- Treat install preview download limits for file count, file size, total bytes, and depth as a safety boundary; do not bypass them automatically.
+- Risk scanning covers common Unix, Windows and Node scripts and reports binary artifacts without executing them.
+- No detected executable files means low static-script risk, not guaranteed safety; static scanning cannot prove safety.
 
 ## CLI Usage
 

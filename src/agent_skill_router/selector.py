@@ -22,27 +22,32 @@ def _skill_text(skill) -> str:
 
 def _score_skill(skill, project_type: str, task: str) -> tuple[float, list[str], str]:
     description = str(skill.metadata.get("description") or "")
-    task_tokens = _tokens(task)
+    task_context_tokens = _tokens(task)
+    task_direct_tokens = canonical_tokens(task)
+    if not task_direct_tokens and task_context_tokens:
+        task_direct_tokens = task_context_tokens
     description_tokens = canonical_tokens(description)
     name_tokens = canonical_tokens(f"{skill.name} {Path(skill.path).parent.name}")
     project_tokens = DOMAIN_KEYWORDS.get(project_type, set())
 
-    description_hits = sorted(task_tokens & description_tokens)
-    name_hits = sorted(task_tokens & name_tokens)
+    description_hits = sorted(task_direct_tokens & description_tokens)
+    inferred_hits = sorted((task_context_tokens - task_direct_tokens) & description_tokens)
+    name_hits = sorted(task_direct_tokens & name_tokens)
     project_hits = sorted(project_tokens & (description_tokens | name_tokens))
 
     raw = 0.0
     raw += min(0.55, len(description_hits) * 0.18)
+    raw += min(0.10, len(inferred_hits) * 0.04)
     raw += min(0.25, len(project_hits) * 0.08)
-    raw += min(0.20, len(name_hits) * 0.10)
+    raw += min(0.25, len(name_hits) * 0.20)
 
     # Helpful domain inference when users use broad words like "report" or "slides".
-    task_domain_hits = sorted(task_tokens & set().union(*DOMAIN_KEYWORDS.values()))
+    task_domain_hits = sorted(task_direct_tokens & set().union(*DOMAIN_KEYWORDS.values()))
     skill_domain_hits = sorted(set(canonical_tokens(_skill_text(skill))) & set().union(*DOMAIN_KEYWORDS.values()))
     overlap = sorted(set(task_domain_hits) & set(skill_domain_hits))
     raw += min(0.15, len(overlap) * 0.05)
 
-    matched = sorted(set(description_hits + name_hits + project_hits + overlap))
+    matched = sorted(set(description_hits + inferred_hits + name_hits + project_hits + overlap))
     why = "Matched task and project context." if matched else "Low-confidence local skill match."
     return min(1.0, raw), matched, why
 
@@ -62,7 +67,7 @@ def select_capabilities(
             why = f"{why} Project-local skill received a location preference."
         risk = assess_risk(Path(skill.path).parent)
         if risk.level == "high":
-            score *= 0.55
+            score *= 0.85
             why = f"{why} High risk findings lowered ranking."
         if score <= 0:
             continue

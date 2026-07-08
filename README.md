@@ -289,6 +289,8 @@ GitHub and configured official catalog sources are lightly verified without clon
 - check whether README mentions `SKILL.md`, Agent Skills, Codex Skills, Claude Skills, Copilot Skills, Cursor rules, or MCP
 - mark `has_skill_md` as `unknown` when structure cannot be confirmed
 
+When a catalog repository contains multiple `SKILL.md` files, the router expands them into concrete skill candidates. Each concrete skill is ranked from its own name, description, and path, so a focused Playwright or pytest skill can outrank the catalog repository's generic metadata. Recognized layouts include root `SKILL.md`, `skills/**/SKILL.md`, `.agents/skills/*/SKILL.md`, and `.codex/skills/*/SKILL.md`.
+
 Ranking is explainable and project-aware:
 
 ```text
@@ -342,7 +344,7 @@ agent-skill-router install-skill --from-discovery discovery.json --candidate-id 
 agent-skill-router activate --task "write Playwright tests"
 ```
 
-`install-skill` does not clone the repository. It uses the GitHub API to download the selected skill folder or root `SKILL.md` resources, writes them to a temporary directory, runs `agent-skill-router risk`, and only copies into `.agents/skills/` after confirmation.
+`install-skill` does not clone the repository. It uses the GitHub API to download the selected skill folder or root `SKILL.md` resources, writes them to a temporary directory, runs `agent-skill-router risk`, and only copies into `.agents/skills/` after confirmation. Conservative download limits bound file count, individual file size, total bytes, and directory depth; exceeding a limit stops the preview without installing anything.
 
 In non-interactive mode, installation requires `--yes`. Without `--yes`, it returns `needs-confirmation` and does not write to the target.
 
@@ -399,7 +401,8 @@ The output is Markdown and can be handed directly to Codex as a session plan.
 - Remote scripts are never executed.
 - Local scan results stay local and are not uploaded.
 - The scanner does not read sensitive file contents such as `.env`, SSH keys, token files, or credential stores.
-- `risk` performs static scanning only; it can highlight suspicious patterns, but it cannot guarantee that a skill or script is safe.
+- `risk` statically scans common Unix, Windows and Node script types, reports binary artifacts without executing them, and can show multiple suspicious lines per file.
+- A documentation-only skill with no detected executable files is reported as low static-script risk, but static scanning cannot prove safety.
 
 ## Recommended Workflow
 
@@ -413,7 +416,7 @@ The output is Markdown and can be handed directly to Codex as a session plan.
 
 ## Roadmap
 
-- Additional community catalogs and skill-level metadata extraction from large catalog repositories.
+- Additional official and community catalog sources.
 - More project detectors for Java, Go, Rust, and mobile projects.
 - Stronger semantic matching for existing skills.
 - SARIF output for security tooling.

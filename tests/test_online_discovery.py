@@ -286,8 +286,8 @@ def test_activate_online_generates_online_activation_plan(tmp_path, monkeypatch,
     output = capsys.readouterr().out
     assert "Online Skill Discovery Activation Plan" in output
     assert "Safe installation workflow" in output
-    assert "install-skill --url https://github.com/acme/pytest-skill --target user" in output
-    assert "install-skill --url https://github.com/acme/pytest-skill --dry-run" in output
+    assert "install-skill --url https://github.com/acme/pytest-skill --skill-path SKILL.md --target user" in output
+    assert "install-skill --url https://github.com/acme/pytest-skill --skill-path SKILL.md --dry-run" in output
     assert "discovery.json" not in output
     assert "Decline installation" in output
     assert "continue the original task directly with Codex's built-in capabilities" in output

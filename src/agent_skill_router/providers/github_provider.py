@@ -7,11 +7,23 @@ import urllib.parse
 from datetime import datetime, timezone
 from typing import Any
 
+import yaml
+
 from ..models import NetworkStatus, OnlineDiscoveryResult, OnlineSkillCandidate, ProjectProfile
 from ..online import HttpClient
 
 SKILL_README_TERMS = ("skill.md", "agent skills", "codex skills", "claude skills", "copilot skills", "cursor rules", "mcp")
 GITHUB_API = "https://api.github.com"
+MAX_SKILL_MD_BYTES = 256 * 1024
+
+
+def is_skill_md_path(value: str) -> bool:
+    path = value.replace("\\", "/").strip("/")
+    if not path or ".." in path.split("/") or not path.endswith("/SKILL.md"):
+        return path == "SKILL.md"
+    return bool(
+        re.fullmatch(r"(?:skills(?:/[^/]+)+|\.agents/skills/[^/]+|\.codex/skills/[^/]+)/SKILL\.md", path)
+    )
 
 
 def build_github_queries(profile: ProjectProfile) -> list[str]:
@@ -106,10 +118,7 @@ class GitHubProvider:
                     str(item.get("path"))
                     for item in tree_payload["tree"]
                     if item.get("type") == "blob"
-                    and (
-                        item.get("path") == "SKILL.md"
-                        or re.fullmatch(r"skills/[^/]+/SKILL\.md", str(item.get("path") or ""))
-                    )
+                    and is_skill_md_path(str(item.get("path") or ""))
                 ]
                 return sorted(paths)
         except Exception:
@@ -142,6 +151,31 @@ class GitHubProvider:
             pass
         return paths
 
+    def read_skill_metadata(self, full_name: str, branch: str, skill_path: str) -> dict[str, Any]:
+        if not is_skill_md_path(skill_path):
+            return {}
+        try:
+            payload, _ = self.client.get_json(
+                f"{GITHUB_API}/repos/{full_name}/contents/{urllib.parse.quote(skill_path)}?ref={urllib.parse.quote(branch)}"
+            )
+            content = payload.get("content", "") if isinstance(payload, dict) else ""
+            if payload.get("encoding") == "base64":
+                raw = base64.b64decode(content)
+            else:
+                raw = str(content).encode("utf-8")
+            if not raw or len(raw) > MAX_SKILL_MD_BYTES:
+                return {}
+            text = raw.decode("utf-8", errors="replace")
+            if not text.startswith("---"):
+                return {}
+            parts = text.split("---", 2)
+            if len(parts) < 3:
+                return {}
+            metadata = yaml.safe_load(parts[1]) or {}
+            return metadata if isinstance(metadata, dict) else {}
+        except Exception:
+            return {}
+
     def _readme_mentions_skill(self, full_name: str) -> bool:
         try:
             payload, _ = self.client.get_json(f"{GITHUB_API}/repos/{full_name}/readme")
@@ -165,11 +199,15 @@ class GitHubProvider:
         has_skill_md: str,
         skill_md_paths: list[str],
         readme_mentions_skill: bool,
+        candidate_name: str | None = None,
+        candidate_description: str | None = None,
+        relevance_text: str | None = None,
     ) -> OnlineSkillCandidate:
-        name = str(repo.get("full_name") or repo.get("name") or "")
-        description = str(repo.get("description") or "")
+        repository_name = str(repo.get("full_name") or repo.get("name") or "")
+        name = candidate_name or repository_name
+        description = candidate_description if candidate_description is not None else str(repo.get("description") or "")
         topics = [str(topic).lower() for topic in repo.get("topics", [])]
-        searchable = " ".join([name, description, " ".join(topics)]).lower()
+        searchable = (relevance_text or " ".join([name, description, " ".join(topics)])).lower()
         searchable_tokens = set(re.findall(r"[a-z0-9]+", searchable))
         signals: list[str] = []
 
@@ -214,7 +252,7 @@ class GitHubProvider:
         if license_name:
             quality = min(1.0, quality + 0.15)
         freshness = _freshness_score(str(repo.get("updated_at") or ""))
-        trust = 0.95 if name.lower().startswith("openai/") else 0.75 if stars >= 500 else 0.55
+        trust = 0.95 if repository_name.lower().startswith("openai/") else 0.75 if stars >= 500 else 0.55
         safety = 0.75
         if "curl | sh" in searchable or "token" in searchable:
             safety = 0.45

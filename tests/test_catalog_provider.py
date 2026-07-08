@@ -43,9 +43,16 @@ class OfficialCatalogClient:
             return {
                 "tree": [
                     {"path": "skills/python-testing/SKILL.md", "type": "blob"},
+                    {"path": "skills/documentation/SKILL.md", "type": "blob"},
                     {"path": "examples/not-a-skill.md", "type": "blob"},
                 ]
             }, {}
+        if "/contents/skills/python-testing/SKILL.md" in url:
+            content = b"---\nname: python-testing\ndescription: Test Python packages with pytest.\n---\n"
+            return {"path": "skills/python-testing/SKILL.md", "type": "file", "content": base64.b64encode(content).decode(), "encoding": "base64"}, {}
+        if "/contents/skills/documentation/SKILL.md" in url:
+            content = b"---\nname: documentation\ndescription: Write project documentation and manuals.\n---\n"
+            return {"path": "skills/documentation/SKILL.md", "type": "file", "content": base64.b64encode(content).decode(), "encoding": "base64"}, {}
         if url.endswith("/repos/openai/skills/readme"):
             return {
                 "content": base64.b64encode(b"Official Codex Skills with SKILL.md files").decode(),
@@ -64,8 +71,42 @@ def test_catalog_provider_returns_verified_official_candidate():
     assert candidate.source == "openai-skills"
     assert candidate.source_type == "official_catalog"
     assert candidate.has_skill_md == "yes"
+    assert candidate.name == "python-testing"
     assert candidate.skill_md_paths == ["skills/python-testing/SKILL.md"]
     assert candidate.trust_score == 0.95
+
+
+def test_catalog_expands_each_skill_md_into_candidate():
+    github = GitHubProvider(client=OfficialCatalogClient())
+
+    result = CatalogProvider(github=github).search(_profile(), limit=5)
+
+    assert [item.name for item in result.online_candidates] == ["python-testing", "documentation"]
+    assert [item.skill_md_paths for item in result.online_candidates] == [
+        ["skills/python-testing/SKILL.md"],
+        ["skills/documentation/SKILL.md"],
+    ]
+
+
+def test_find_skill_paths_accepts_nested_and_codex_layouts():
+    class NestedLayoutClient:
+        def get_json(self, url, headers=None):
+            return {
+                "tree": [
+                    {"path": ".agents/skills/demo/SKILL.md", "type": "blob"},
+                    {"path": ".codex/skills/demo/SKILL.md", "type": "blob"},
+                    {"path": "skills/testing/playwright/SKILL.md", "type": "blob"},
+                    {"path": "unrelated/SKILL.md", "type": "blob"},
+                ]
+            }, {}
+
+    provider = GitHubProvider(client=NestedLayoutClient())
+
+    assert provider.find_skill_paths("acme/skills", "main") == [
+        ".agents/skills/demo/SKILL.md",
+        ".codex/skills/demo/SKILL.md",
+        "skills/testing/playwright/SKILL.md",
+    ]
 
 
 def test_default_online_provider_combines_github_and_catalog():

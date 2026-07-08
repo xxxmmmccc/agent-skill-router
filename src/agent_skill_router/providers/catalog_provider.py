@@ -37,24 +37,55 @@ class CatalogProvider:
                 branch = str(repo.get("default_branch") or "main")
                 paths = self.github.find_skill_paths(full_name, branch)
                 readme_mentions = self.github.readme_mentions_skill(full_name)
-                candidate = self.github.build_candidate(
-                    profile,
-                    repo,
-                    f"official catalog {source['name']}",
-                    "yes" if paths else "unknown",
-                    paths,
-                    readme_mentions,
-                )
-                signals = ["official catalog source", *candidate.matched_project_signals]
-                candidates.append(
-                    replace(
-                        candidate,
-                        source=str(source["name"]),
-                        source_type="official_catalog",
-                        matched_project_signals=signals,
-                        matched_reason="; ".join(signals[:4]),
+                concrete: list[OnlineSkillCandidate] = []
+                for path in paths:
+                    metadata = self.github.read_skill_metadata(full_name, branch, path)
+                    if not metadata:
+                        continue
+                    skill_name = str(metadata.get("name") or path.split("/")[-2])
+                    description = str(metadata.get("description") or "")
+                    candidate = self.github.build_candidate(
+                        profile,
+                        repo,
+                        f"official catalog {source['name']}",
+                        "yes",
+                        [path],
+                        True,
+                        candidate_name=skill_name,
+                        candidate_description=description,
+                        relevance_text=f"{skill_name} {description} {path}",
                     )
-                )
+                    signals = ["official catalog source", *candidate.matched_project_signals]
+                    concrete.append(
+                        replace(
+                            candidate,
+                            source=str(source["name"]),
+                            source_type="official_catalog",
+                            matched_project_signals=signals,
+                            matched_reason="; ".join(signals[:4]),
+                        )
+                    )
+                if concrete:
+                    candidates.extend(concrete)
+                else:
+                    candidate = self.github.build_candidate(
+                        profile,
+                        repo,
+                        f"official catalog {source['name']}",
+                        "yes" if paths else "unknown",
+                        paths,
+                        readme_mentions,
+                    )
+                    signals = ["official catalog source", *candidate.matched_project_signals]
+                    candidates.append(
+                        replace(
+                            candidate,
+                            source=str(source["name"]),
+                            source_type="official_catalog",
+                            matched_project_signals=signals,
+                            matched_reason="; ".join(signals[:4]),
+                        )
+                    )
             except Exception as exc:
                 errors.append(f"{source['name']}: {exc}")
         candidates.sort(key=lambda item: item.final_score, reverse=True)

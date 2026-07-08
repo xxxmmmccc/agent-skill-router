@@ -111,15 +111,20 @@ def render_online_activation_markdown(result: OnlineDiscoveryResult, task: str |
         lines.append("")
     if result.online_candidates:
         candidate = result.online_candidates[0]
+        skill_path_arg = (
+            f" --skill-path {candidate.skill_md_paths[0]}"
+            if len(candidate.skill_md_paths) == 1
+            else ""
+        )
         lines.extend(
             [
                 "## Recommended next actions",
                 "",
                 "1. Install candidate 1:",
-                f"   `agent-skill-router install-skill --url {candidate.url} --target user`",
+                f"   `agent-skill-router install-skill --url {candidate.url}{skill_path_arg} --target user`",
                 "",
                 "2. Preview candidate 1:",
-                f"   `agent-skill-router install-skill --url {candidate.url} --dry-run`",
+                f"   `agent-skill-router install-skill --url {candidate.url}{skill_path_arg} --dry-run`",
                 "",
                 "3. Decline installation:",
                 "   Continue with Codex's normal capabilities for the original task.",
